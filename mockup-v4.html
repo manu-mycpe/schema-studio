@@ -1,0 +1,3186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Schema Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Resend palette */
+    --canvas: #000000;
+    --surface-card: #0a0a0c;
+    --surface-elevated: #101012;
+    --surface-deep: #06060a;
+    --hairline: rgba(255,255,255,0.06);
+    --hairline-strong: rgba(255,255,255,0.14);
+    --divider-soft: rgba(255,255,255,0.04);
+
+    --ink: #fcfdff;
+    --body: rgba(252,253,255,0.86);
+    --charcoal: rgba(252,253,255,0.7);
+    --mute: #a1a4a5;
+    --ash: #888e90;
+    --stone: #464a4d;
+
+    --accent-orange: #ff801f;
+    --accent-orange-glow: rgba(255,89,0,0.22);
+    --accent-yellow: #ffc53d;
+    --accent-blue: #3b9eff;
+    --accent-blue-glow: rgba(0,117,255,0.34);
+    --accent-green: #11ff99;
+    --accent-green-glow: rgba(34,255,153,0.18);
+    --accent-red: #ff2047;
+    --accent-red-glow: rgba(255,32,71,0.34);
+
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', 'SF Mono', Menlo, monospace;
+    --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ============ NAV BAR (64px) ============ */
+  .nav {
+    height: 64px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 24px;
+    position: relative;
+    z-index: 100;
+    background: var(--canvas);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.4px;
+    color: var(--ink);
+  }
+  .nav-logo-mark {
+    width: 22px; height: 22px;
+    background: var(--ink);
+    border-radius: 5px;
+    display: grid; place-items: center;
+    color: var(--canvas);
+    font-size: 13px;
+    font-family: var(--font-ui);
+    font-weight: 600;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+    margin-right: auto;
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 9999px;
+    padding: 4px;
+  }
+  .nav-tab {
+    padding: 6px 16px;
+    border-radius: 9999px;
+    color: var(--charcoal);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color .15s, background .15s;
+    letter-spacing: 0.1px;
+  }
+  .nav-tab:hover { color: var(--ink); }
+  .nav-tab.active {
+    background: var(--ink);
+    color: var(--canvas);
+  }
+
+  .nav-right {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .status-text {
+    color: var(--charcoal);
+    font-size: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 9999px;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green-glow);
+  }
+  .btn {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--canvas);
+  }
+  .btn-primary:hover { background: #f1f7fe; }
+  .btn-outline {
+    background: var(--canvas);
+    color: var(--ink);
+    border-color: var(--hairline-strong);
+  }
+  .btn-outline:hover { background: var(--surface-card); }
+  .btn-ghost {
+    background: var(--surface-elevated);
+    color: var(--ink);
+    border-color: var(--hairline-strong);
+  }
+  .btn-ghost:hover { background: var(--surface-card); }
+
+  /* ============ MAIN ============ */
+  .main {
+    height: calc(100vh - 64px);
+    position: relative;
+    overflow: hidden;
+  }
+  .tab-panel { display: none; width: 100%; height: 100%; }
+  .tab-panel.active { display: block; }
+
+  /* atmospheric glow */
+  .glow {
+    position: absolute;
+    top: -120px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1200px; height: 600px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow.blue {
+    background: radial-gradient(ellipse at center top, var(--accent-blue-glow) 0%, transparent 60%);
+  }
+  .glow.orange {
+    background: radial-gradient(ellipse at center top, var(--accent-orange-glow) 0%, transparent 60%);
+  }
+  .glow.green {
+    background: radial-gradient(ellipse at center top, var(--accent-green-glow) 0%, transparent 60%);
+  }
+
+  /* ============ TAB 1: CANVAS ============ */
+  #tab-canvas { position: relative; }
+  .canvas-area {
+    width: 100%; height: 100%;
+    position: relative;
+    overflow: auto;
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.025) 1px, transparent 1px),
+      var(--canvas);
+    background-size: 28px 28px;
+  }
+  .canvas-inner {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+  }
+
+  .canvas-overlay {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+  }
+  .canvas-overlay-group {
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 9999px;
+    padding: 4px;
+    display: flex;
+    gap: 2px;
+  }
+  .canvas-overlay button {
+    width: 30px; height: 30px;
+    background: transparent;
+    border: none;
+    color: var(--charcoal);
+    border-radius: 9999px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .canvas-overlay button:hover { background: var(--surface-card); color: var(--ink); }
+
+  .canvas-title {
+    position: absolute;
+    top: 32px;
+    left: 32px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .canvas-title-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .canvas-title-h {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 1;
+    letter-spacing: -1.5px;
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .canvas-title-sub {
+    margin-top: 10px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    color: var(--charcoal);
+    max-width: 380px;
+  }
+  .canvas-title-sub em {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--ink);
+  }
+
+  /* tables */
+  .tn {
+    position: absolute;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    min-width: 220px;
+    overflow: hidden;
+    transition: border-color .15s;
+    z-index: 2;
+  }
+  .tn:hover { border-color: rgba(255,255,255,0.25); }
+  .tn.selected {
+    border-color: var(--ink);
+  }
+  .tn.flagged { border-color: rgba(255,128,31,0.45); }
+  .tn.orphan { border-color: rgba(255,32,71,0.45); border-style: dashed; }
+  .tn-head {
+    padding: 12px 14px 10px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .tn-name {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.1px;
+  }
+  .tn-pill {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: var(--surface-elevated);
+    color: var(--charcoal);
+    border: 1px solid var(--hairline);
+  }
+  .tn-pill.warn { color: var(--accent-orange); border-color: rgba(255,128,31,0.28); }
+  .tn-pill.crit { color: var(--accent-red); border-color: rgba(255,32,71,0.28); }
+  .tn-row {
+    padding: 7px 14px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    border-top: 1px solid var(--divider-soft);
+  }
+  .tn-row:first-of-type { border-top: none; }
+  .tn-row-icon {
+    width: 10px;
+    color: var(--stone);
+    font-family: var(--font-ui);
+    font-size: 10px;
+  }
+  .tn-row.pk .tn-row-icon { color: var(--accent-yellow); }
+  .tn-row.fk .tn-row-icon { color: var(--accent-blue); }
+  .tn-row-name {
+    flex: 1;
+    color: var(--ink);
+  }
+  .tn-row-type {
+    color: var(--mute);
+    font-size: 11px;
+  }
+  .tn-row.flag {
+    background: rgba(255,128,31,0.05);
+    border-left: 2px solid var(--accent-orange);
+    padding-left: 12px;
+  }
+  .tn-row.flag .tn-row-name { color: var(--accent-orange); }
+  .tn-foot {
+    padding: 8px 14px;
+    display: flex; justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ash);
+    border-top: 1px solid var(--hairline);
+    background: var(--surface-deep);
+  }
+
+  .edges-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1600px; height: 900px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .edge {
+    fill: none;
+    stroke: rgba(255,255,255,0.22);
+    stroke-width: 1.2;
+  }
+  .edge.flag {
+    stroke: var(--accent-orange);
+    stroke-dasharray: 4 4;
+    opacity: 0.6;
+  }
+
+  /* ============ TAB 2: SOLUTIONS ============ */
+  #tab-solutions {
+    overflow-y: auto;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 80px 32px 48px;
+    position: relative;
+    z-index: 1;
+  }
+  .container-wide {
+    max-width: 1200px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--mute);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow-dot {
+    width: 6px; height: 6px;
+    background: var(--accent-orange);
+    border-radius: 9999px;
+    box-shadow: 0 0 8px var(--accent-orange-glow);
+  }
+  .eyebrow.green .eyebrow-dot { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green-glow); }
+  .eyebrow.blue .eyebrow-dot { background: var(--accent-blue); box-shadow: 0 0 8px var(--accent-blue-glow); }
+
+  .display {
+    font-family: var(--font-display);
+    font-size: 76px;
+    line-height: 1;
+    letter-spacing: -2.5px;
+    color: var(--ink);
+    font-weight: 400;
+    margin-bottom: 20px;
+  }
+  .display em {
+    font-style: italic;
+    color: var(--charcoal);
+  }
+  .lede {
+    font-family: var(--font-ui);
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--body);
+    max-width: 620px;
+    margin-bottom: 48px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 48px;
+    margin-bottom: 56px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat-num {
+    font-family: var(--font-display);
+    font-size: 42px;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--ink);
+  }
+  .stat-num.crit { color: var(--accent-red); }
+  .stat-num.warn { color: var(--accent-orange); }
+  .stat-num.info { color: var(--accent-blue); }
+  .stat-label {
+    font-size: 13px;
+    color: var(--charcoal);
+  }
+
+  .rec-card {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 12px;
+    transition: border-color .15s;
+  }
+  .rec-card:hover { border-color: rgba(255,255,255,0.22); }
+  .rec-card-top {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .rec-sev {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rec-sev::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 9999px;
+  }
+  .rec-sev.crit { color: var(--accent-red); background: rgba(255,32,71,0.08); }
+  .rec-sev.crit::before { background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red-glow); }
+  .rec-sev.warn { color: var(--accent-orange); background: rgba(255,128,31,0.08); }
+  .rec-sev.warn::before { background: var(--accent-orange); box-shadow: 0 0 6px var(--accent-orange-glow); }
+  .rec-sev.info { color: var(--accent-blue); background: rgba(59,158,255,0.08); }
+  .rec-sev.info::before { background: var(--accent-blue); box-shadow: 0 0 6px var(--accent-blue-glow); }
+  .rec-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    margin-left: auto;
+  }
+  .rec-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+    margin-bottom: 10px;
+    color: var(--ink);
+  }
+  .rec-title code {
+    font-family: var(--font-mono);
+    font-size: 0.78em;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    padding: 2px 8px;
+    border-radius: 6px;
+    vertical-align: 2px;
+  }
+  .rec-body {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--body);
+    margin-bottom: 18px;
+  }
+  .rec-body code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface-deep);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .rec-foot {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .rec-foot .btn-outline { height: 32px; font-size: 12px; padding: 0 12px; }
+  .rec-spacer { flex: 1; }
+  .rec-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+  }
+
+  .chat-bar {
+    position: sticky;
+    bottom: 24px;
+    margin-top: 32px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    backdrop-filter: blur(8px);
+  }
+  .chat-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+  }
+  .chat-bar input::placeholder { color: var(--mute); }
+  .chat-bar .chat-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+    border-radius: 8px;
+    display: grid; place-items: center;
+    color: var(--canvas);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-ui);
+  }
+  .chat-bar .btn-send {
+    height: 32px;
+    padding: 0 14px;
+    background: var(--ink);
+    color: var(--canvas);
+    border-radius: 8px;
+    border: none;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* ============ TAB 3: MIGRATIONS ============ */
+  #tab-migrations { overflow-y: auto; }
+
+  .mig-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 32px;
+    margin-top: 8px;
+  }
+  .mig-list {
+    display: flex; flex-direction: column;
+    gap: 8px;
+  }
+  .mig-item {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .mig-item:hover { border-color: rgba(255,255,255,0.22); }
+  .mig-item.active { border-color: var(--ink); }
+  .mig-item-top {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .mig-item-tag {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+  }
+  .mig-item-status {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--charcoal);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .mig-item-status.applied { color: var(--accent-green); }
+  .mig-item-title {
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    color: var(--ink);
+    font-weight: 500;
+    margin-bottom: 4px;
+    letter-spacing: -0.1px;
+  }
+  .mig-item-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+  }
+
+  .mig-detail {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .mig-detail-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: flex-start; gap: 16px;
+  }
+  .mig-detail-info { flex: 1; }
+  .mig-detail-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    margin-bottom: 6px;
+  }
+  .mig-detail-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 1.15;
+    letter-spacing: -0.4px;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .mig-detail-meta {
+    display: flex; gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .mig-detail-meta strong { color: var(--ink); font-weight: 500; }
+  .mig-detail-actions {
+    display: flex; gap: 8px;
+  }
+
+  /* Diff viewer */
+  .mig-diff-bar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center; gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .mig-diff-chip {
+    padding: 3px 9px;
+    border-radius: 9999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .mig-diff-chip.minus { color: var(--accent-red); background: rgba(255,32,71,0.08); }
+  .mig-diff-chip.plus { color: var(--accent-green); background: rgba(17,255,153,0.08); }
+
+  .code-window {
+    background: var(--surface-deep);
+    margin: 24px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline-strong);
+    overflow: hidden;
+  }
+  .code-traffic {
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 6px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .code-traffic-dot { width: 11px; height: 11px; border-radius: 9999px; }
+  .code-traffic-dot.r { background: var(--accent-red); }
+  .code-traffic-dot.y { background: var(--accent-yellow); }
+  .code-traffic-dot.g { background: var(--accent-green); }
+  .code-traffic-label {
+    margin-left: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--charcoal);
+  }
+  .code-traffic-actions {
+    margin-left: auto;
+    display: flex; gap: 4px;
+  }
+  .code-traffic-actions button {
+    background: transparent;
+    border: 1px solid var(--hairline);
+    color: var(--charcoal);
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .code-traffic-actions button:hover { color: var(--ink); border-color: var(--hairline-strong); }
+
+  pre.code {
+    margin: 0;
+    padding: 20px 24px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--body);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .c-kw { color: var(--accent-blue); }
+  .c-fn { color: var(--accent-green); }
+  .c-tbl { color: var(--accent-orange); }
+  .c-str { color: var(--accent-yellow); }
+  .c-com { color: var(--ash); font-style: italic; }
+  .c-add { color: var(--accent-green); background: rgba(17,255,153,0.05); display: block; }
+  .c-del { color: var(--accent-red); background: rgba(255,32,71,0.05); display: block; }
+
+  .mig-foot {
+    padding: 18px 24px;
+    border-top: 1px solid var(--hairline);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-deep);
+  }
+  .mig-foot-warn {
+    font-size: 12.5px;
+    color: var(--accent-yellow);
+    display: flex; align-items: center; gap: 8px;
+    flex: 1;
+  }
+  .mig-foot-warn-icon {
+    width: 18px; height: 18px;
+    border-radius: 9999px;
+    background: rgba(255,197,61,0.12);
+    color: var(--accent-yellow);
+    display: grid; place-items: center;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ============ V4 SOLUTIONS REDESIGN ============ */
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 56px;
+  }
+  .score-card {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 22px 26px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+    transition: border-color .15s;
+    min-height: 180px;
+  }
+  .score-card:hover { border-color: rgba(255,255,255,0.25); }
+  .score-card.active { border-color: var(--ink); }
+  .score-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .score-source {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .score-dot {
+    width: 7px; height: 7px;
+    border-radius: 9999px;
+  }
+  .score-dot.norm { background: var(--accent-orange); box-shadow: 0 0 10px var(--accent-orange-glow); }
+  .score-dot.lint { background: var(--accent-blue); box-shadow: 0 0 10px var(--accent-blue-glow); }
+  .score-dot.ai { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green-glow); }
+  .score-grade {
+    font-family: var(--font-display);
+    font-size: 68px;
+    line-height: 0.9;
+    letter-spacing: -2.5px;
+    color: var(--ink);
+    margin-top: 8px;
+  }
+  .score-bar {
+    height: 3px;
+    background: var(--hairline);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin: 12px 0 10px;
+  }
+  .score-bar-fill { height: 100%; border-radius: 9999px; }
+  .score-bar-fill.norm { background: var(--accent-orange); }
+  .score-bar-fill.lint { background: var(--accent-blue); }
+  .score-bar-fill.ai { background: var(--accent-green); }
+  .score-meta {
+    font-size: 12.5px;
+    color: var(--charcoal);
+    margin-top: auto;
+  }
+  .score-meta strong { color: var(--ink); font-weight: 500; }
+  .score-foot {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-pill {
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background: transparent;
+    border: 1px solid var(--hairline-strong);
+    color: var(--charcoal);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .filter-pill:hover { color: var(--ink); }
+  .filter-pill.active {
+    background: var(--ink);
+    color: var(--canvas);
+    border-color: var(--ink);
+  }
+  .filter-pill .filter-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    opacity: 0.65;
+  }
+  .filter-pill.active .filter-count { opacity: 0.7; }
+  .filter-spacer { flex: 1; }
+  .filter-sort {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--mute);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .filter-sort:hover { color: var(--ink); }
+
+  .finding {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    padding: 26px 30px;
+    margin-bottom: 14px;
+    transition: border-color .15s;
+  }
+  .finding:hover { border-color: rgba(255,255,255,0.22); }
+  .finding-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .src-pill {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid var(--hairline-strong);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .src-pill::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 9999px;
+  }
+  .src-pill.norm { color: var(--accent-orange); border-color: rgba(255,128,31,0.32); }
+  .src-pill.norm::before { background: var(--accent-orange); box-shadow: 0 0 6px var(--accent-orange-glow); }
+  .src-pill.lint { color: var(--accent-blue); border-color: rgba(59,158,255,0.32); }
+  .src-pill.lint::before { background: var(--accent-blue); box-shadow: 0 0 6px var(--accent-blue-glow); }
+  .src-pill.ai { color: var(--accent-green); border-color: rgba(17,255,153,0.32); }
+  .src-pill.ai::before { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green-glow); }
+  .finding-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.02em;
+  }
+  .finding-sev {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 9999px;
+  }
+  .finding-sev.crit { color: var(--accent-red); background: rgba(255,32,71,0.08); }
+  .finding-sev.warn { color: var(--accent-orange); background: rgba(255,128,31,0.08); }
+  .finding-sev.info { color: var(--accent-blue); background: rgba(59,158,255,0.08); }
+  .finding-meta {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .finding-body {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 32px;
+    align-items: start;
+  }
+  .finding-content { min-width: 0; }
+  .finding-title {
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.7px;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .finding-title em {
+    font-style: italic;
+    color: var(--charcoal);
+  }
+  .finding-title code {
+    font-family: var(--font-mono);
+    font-size: 0.7em;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    padding: 2px 8px;
+    border-radius: 6px;
+    vertical-align: 3px;
+  }
+  .finding-text {
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--body);
+    margin-bottom: 16px;
+  }
+  .finding-text code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface-deep);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+  }
+  .finding-impact {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: var(--surface-deep);
+    border-radius: 8px;
+    border: 1px solid var(--hairline);
+  }
+  .imp-item { display: flex; flex-direction: column; gap: 2px; }
+  .imp-num {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .imp-num.warn { color: var(--accent-orange); }
+  .imp-num.green { color: var(--accent-green); }
+  .imp-label {
+    font-size: 10px;
+    color: var(--mute);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .finding-actions { display: flex; gap: 8px; align-items: center; }
+  .finding-actions .btn {
+    height: 32px;
+    font-size: 12.5px;
+    padding: 0 14px;
+  }
+  .link-action {
+    font-size: 12.5px;
+    color: var(--charcoal);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 4px;
+    height: 32px;
+    font-family: var(--font-ui);
+  }
+  .link-action:hover { color: var(--ink); }
+
+  .mini-canvas {
+    width: 380px;
+    height: 240px;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+  .mini-canvas-label {
+    position: absolute;
+    top: 10px; left: 12px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    z-index: 5;
+  }
+  .mini-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .mini-table {
+    position: absolute;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 6px;
+    padding: 6px 0 5px;
+    min-width: 110px;
+    z-index: 2;
+  }
+  .mini-table.flagged { border-color: rgba(255,128,31,0.55); }
+  .mini-table.orphan { border-color: rgba(255,32,71,0.55); border-style: dashed; }
+  .mini-table.selected { border-color: var(--ink); }
+  .mt-name {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink);
+    padding: 0 10px 5px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .mt-row {
+    padding: 2px 10px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--charcoal);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mt-row .mt-bullet {
+    color: var(--stone);
+    width: 8px;
+    text-align: center;
+    font-size: 8px;
+  }
+  .mt-row.pk .mt-bullet { color: var(--accent-yellow); }
+  .mt-row.fk .mt-bullet { color: var(--accent-blue); }
+  .mt-row.flag {
+    background: rgba(255,128,31,0.08);
+    color: var(--accent-orange);
+  }
+  .mt-row.flag .mt-bullet { color: var(--accent-orange); }
+  .mini-tag {
+    position: absolute;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface-deep);
+    z-index: 4;
+    white-space: nowrap;
+  }
+  .mini-tag.orange { color: var(--accent-orange); border: 1px solid rgba(255,128,31,0.35); }
+  .mini-tag.blue { color: var(--accent-blue); border: 1px solid rgba(59,158,255,0.35); }
+  .mini-tag.red { color: var(--accent-red); border: 1px solid rgba(255,32,71,0.35); }
+
+  .source-chapter {
+    margin: 40px 0 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .source-chapter-h {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .source-chapter-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+  }
+  .source-chapter-spacer { flex: 1; }
+  .source-chapter-meta {
+    font-size: 12.5px;
+    color: var(--charcoal);
+  }
+  .source-chapter-meta em { font-family: var(--font-display); font-style: italic; color: var(--ink); }
+
+  /* ============ DRAWER + FAB ============ */
+  .drawer-overlay {
+    position: fixed;
+    inset: 64px 0 0 0;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(2px);
+    z-index: 90;
+    cursor: pointer;
+  }
+  .drawer {
+    position: fixed;
+    top: 64px; right: 0; bottom: 0;
+    width: 560px;
+    background: var(--surface-elevated);
+    border-left: 1px solid var(--hairline-strong);
+    z-index: 100;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    box-shadow: -24px 0 48px rgba(0,0,0,0.5);
+  }
+  .drawer[hidden] { display: none; }
+  .drawer-head {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .drawer-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+  }
+  .drawer-close {
+    margin-left: auto;
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--hairline-strong);
+    background: transparent;
+    color: var(--charcoal);
+    cursor: pointer;
+    font-size: 16px; line-height: 1;
+  }
+  .drawer-close:hover { color: var(--ink); background: var(--surface-card); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 24px 24px;
+  }
+  .drawer-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .drawer-title {
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .drawer-title code {
+    font-family: var(--font-mono);
+    font-size: 0.7em;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    padding: 2px 8px;
+    border-radius: 6px;
+    vertical-align: 3px;
+  }
+  .drawer-badges {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .drawer-badges .finding-meta { margin-left: 0; }
+  .drawer-section { margin-bottom: 24px; }
+  .drawer-section-h {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mute);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .drawer-section-h-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .drawer-section-h-row .drawer-section-h { margin-bottom: 0; }
+  .ba-toggle {
+    margin-left: auto;
+    display: flex; gap: 2px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    border-radius: 9999px;
+    padding: 3px;
+  }
+  .ba-tab {
+    padding: 4px 12px;
+    border-radius: 9999px;
+    background: transparent;
+    border: none;
+    color: var(--charcoal);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .ba-tab.active { background: var(--ink); color: var(--canvas); }
+
+  .drawer-warn {
+    background: rgba(255,197,61,0.05);
+    border: 1px solid rgba(255,197,61,0.25);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--body);
+    line-height: 1.55;
+  }
+  .drawer-warn-icon {
+    width: 18px; height: 18px;
+    border-radius: 9999px;
+    background: rgba(255,197,61,0.15);
+    color: var(--accent-yellow);
+    display: grid; place-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+  .drawer-foot {
+    border-top: 1px solid var(--hairline);
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-card);
+    flex-shrink: 0;
+  }
+
+  /* Pinned context in discuss */
+  .pinned-context {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+  .pinned-context::before {
+    content: 'PINNED · CONTEXT';
+    position: absolute;
+    top: -8px;
+    left: 14px;
+    background: var(--surface-elevated);
+    padding: 2px 8px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--mute);
+    letter-spacing: 0.08em;
+    border-radius: 4px;
+    border: 1px solid var(--hairline);
+  }
+  .pc-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    margin-top: 2px;
+  }
+  .pc-title {
+    font-family: var(--font-display);
+    font-size: 19px;
+    line-height: 1.3;
+    color: var(--ink);
+    margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+  .pc-title code {
+    font-family: var(--font-mono);
+    font-size: 0.7em;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    padding: 1px 6px;
+    border-radius: 4px;
+    vertical-align: 2px;
+  }
+
+  /* Chat thread */
+  .chat-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chat-msg-meta {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chat-msg-meta::before {
+    content: '';
+    width: 5px; height: 5px;
+    border-radius: 9999px;
+  }
+  .chat-msg.ai .chat-msg-meta::before {
+    background: var(--accent-green);
+    box-shadow: 0 0 6px var(--accent-green-glow);
+  }
+  .chat-msg.user .chat-msg-meta::before { background: var(--ink); }
+  .chat-msg-body {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--body);
+  }
+  .chat-msg-body p + p { margin-top: 10px; }
+  .chat-msg-body code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface-deep);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+  .chat-msg-body strong { color: var(--ink); font-weight: 500; }
+  .chat-msg-body em { font-style: italic; color: var(--charcoal); }
+  .chat-suggested {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cs-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--mute);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .cs-chip {
+    display: inline-flex;
+    align-items: center;
+    text-align: left;
+    padding: 8px 12px;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    color: var(--body);
+    font-size: 12.5px;
+    cursor: pointer;
+    font-family: var(--font-ui);
+    line-height: 1.4;
+  }
+  .cs-chip:hover { color: var(--ink); border-color: var(--hairline-strong); }
+  .cs-chip::before { content: '→'; color: var(--mute); margin-right: 8px; }
+
+  .chat-input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .chat-input-wrap input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+  }
+  .chat-input-wrap input::placeholder { color: var(--mute); }
+  .chat-input-wrap .btn-send {
+    height: 28px;
+    width: 28px;
+    padding: 0;
+    background: var(--ink);
+    color: var(--canvas);
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Ask AI floating action button */
+  .ask-ai-fab {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    height: 42px;
+    padding: 0 8px 0 8px;
+    border-radius: 9999px;
+    background: var(--surface-elevated);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: 0.1px;
+    padding-right: 18px;
+    transition: border-color .15s;
+  }
+  .ask-ai-fab:hover { border-color: rgba(255,255,255,0.28); }
+  .ask-ai-fab .fab-spark {
+    background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    display: grid; place-items: center;
+    color: var(--canvas);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .ask-ai-fab .fab-kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+    border: 1px solid var(--hairline);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  /* ============ V4 MIGRATIONS REDESIGN — RELEASE TRAIN ============ */
+
+  .mig-header {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+  }
+  .mig-header-text { flex: 1; min-width: 320px; }
+  .mig-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Framework selector — picker pill */
+  .framework-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  .framework-picker:hover { border-color: rgba(255,255,255,0.25); }
+  .fp-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--mute);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fp-name {
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .fp-icon {
+    width: 18px; height: 18px;
+    border-radius: 5px;
+    background: var(--surface-deep);
+    display: grid; place-items: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--accent-green);
+    border: 1px solid var(--hairline);
+  }
+  .fp-chev { color: var(--mute); font-size: 10px; }
+
+  .mig-stats {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding: 18px 22px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    margin-bottom: 32px;
+  }
+  .mig-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mig-stat-num {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .mig-stat-num.warn { color: var(--accent-orange); }
+  .mig-stat-num.green { color: var(--accent-green); }
+  .mig-stat-label {
+    font-size: 11.5px;
+    color: var(--charcoal);
+  }
+  .mig-stats-divider {
+    width: 1px;
+    height: 36px;
+    background: var(--hairline);
+  }
+  .mig-stats-summary {
+    margin-left: auto;
+    font-size: 12.5px;
+    color: var(--charcoal);
+    text-align: right;
+  }
+  .mig-stats-summary em {
+    font-family: var(--font-display);
+    font-style: italic;
+    color: var(--ink);
+  }
+
+  /* Timeline (release train) */
+  .timeline {
+    position: relative;
+    padding-left: 36px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--hairline-strong);
+  }
+
+  .timeline-row {
+    position: relative;
+    padding: 18px 22px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: border-color .15s, transform .12s;
+  }
+  .timeline-row:hover { border-color: rgba(255,255,255,0.25); }
+  .timeline-row.review { border-color: rgba(129,140,248,0.35); }
+
+  .timeline-dot {
+    position: absolute;
+    left: -28px;
+    top: 24px;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    border: 3px solid var(--canvas);
+    z-index: 2;
+  }
+  .timeline-dot.norm { background: var(--accent-orange); box-shadow: 0 0 10px var(--accent-orange-glow); }
+  .timeline-dot.lint { background: var(--accent-blue); box-shadow: 0 0 10px var(--accent-blue-glow); }
+  .timeline-dot.ai { background: var(--accent-green); box-shadow: 0 0 10px var(--accent-green-glow); }
+  .timeline-dot.review {
+    background: var(--canvas);
+    border-color: #818cf8;
+    box-shadow: 0 0 8px rgba(129,140,248,0.4);
+  }
+  .timeline-dot.applied {
+    background: var(--canvas);
+    border: 2px solid var(--stone);
+    box-shadow: none;
+  }
+
+  .tr-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .tr-id {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--mute);
+    letter-spacing: 0.04em;
+  }
+  .tr-title {
+    flex: 1;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.1px;
+  }
+  .tr-title code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background: var(--surface-deep);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .tr-arrow {
+    color: var(--stone);
+    font-size: 14px;
+  }
+  .timeline-row:hover .tr-arrow { color: var(--ink); }
+
+  .tr-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--charcoal);
+    flex-wrap: wrap;
+  }
+  .tr-meta-from {
+    color: var(--mute);
+  }
+  .tr-meta-from a {
+    color: var(--charcoal);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--stone);
+  }
+  .tr-meta-from a:hover { color: var(--ink); border-color: var(--ink); }
+
+  .tr-chips {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+    align-items: center;
+  }
+  .tr-chip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid var(--hairline);
+  }
+  .tr-chip.destructive { color: var(--accent-red); background: rgba(255,32,71,0.07); border-color: rgba(255,32,71,0.25); }
+  .tr-chip.additive { color: var(--accent-green); background: rgba(17,255,153,0.06); border-color: rgba(17,255,153,0.25); }
+  .tr-chip.locking { color: var(--accent-yellow); background: rgba(255,197,61,0.06); border-color: rgba(255,197,61,0.25); }
+  .tr-chip.concurrent { color: var(--accent-blue); background: rgba(59,158,255,0.06); border-color: rgba(59,158,255,0.25); }
+  .tr-chip.irreversible {
+    color: var(--accent-red);
+    border: 1px dashed rgba(255,32,71,0.4);
+    background: rgba(255,32,71,0.04);
+  }
+  .tr-chip.review {
+    color: #a5b4fc;
+    background: rgba(129,140,248,0.08);
+    border-color: rgba(129,140,248,0.3);
+  }
+  .tr-chip.time {
+    color: var(--charcoal);
+    font-family: var(--font-mono);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .timeline-row.applied {
+    opacity: 0.55;
+    background: transparent;
+    border-color: var(--hairline);
+  }
+  .timeline-row.applied:hover { opacity: 0.85; }
+
+  /* Cutoff line */
+  .cutoff {
+    position: relative;
+    margin: 18px 0;
+    padding-left: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cutoff-dot {
+    position: absolute;
+    left: -28px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    border-radius: 9999px;
+    background: var(--ink);
+    z-index: 3;
+  }
+  .cutoff-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--ink), transparent);
+    opacity: 0.4;
+  }
+  .cutoff-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 9999px;
+  }
+  .cutoff-label strong { color: var(--ink); font-weight: 500; }
+
+  /* Section subhead (pending / applied) */
+  .ts-head {
+    margin: 8px 0 14px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .ts-head-h {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--mute);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .ts-head-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--charcoal);
+  }
+
+  /* View toggle (timeline / graph) */
+  .mig-view-toggle {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    border-radius: 9999px;
+  }
+  .mvt-btn {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: transparent;
+    border: none;
+    color: var(--charcoal);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .mvt-btn.active {
+    background: var(--ink);
+    color: var(--canvas);
+  }
+
+  /* Export drawer specifics */
+  .file-tree {
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--body);
+  }
+  .file-tree-path {
+    color: var(--mute);
+    margin-bottom: 6px;
+  }
+  .file-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-tree-item .ft-arm {
+    color: var(--stone);
+  }
+  .file-tree-item .ft-name {
+    color: var(--ink);
+  }
+  .file-tree-item .ft-tag {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--charcoal);
+  }
+  .file-tree-item.destructive .ft-tag { color: var(--accent-red); }
+  .file-tree-item.additive .ft-tag { color: var(--accent-green); }
+  .file-tree-item.locking .ft-tag { color: var(--accent-yellow); }
+  .file-tree-item.review .ft-tag { color: #a5b4fc; }
+  .file-tree-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--hairline);
+  }
+  .file-tree-section-label {
+    color: var(--mute);
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .pr-body {
+    background: var(--surface-deep);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--body);
+    white-space: pre-wrap;
+  }
+  .pr-body .pr-h { color: var(--ink); font-weight: 500; }
+  .pr-body .pr-bullet { color: var(--mute); }
+
+  .pitfall-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pitfall {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255,197,61,0.04);
+    border: 1px solid rgba(255,197,61,0.18);
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--body);
+    line-height: 1.55;
+  }
+  .pitfall-icon {
+    color: var(--accent-yellow);
+    font-size: 12px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .pitfall strong { color: var(--ink); font-weight: 500; }
+  .pitfall code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--surface-deep);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--hairline-strong); }
+</style>
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<nav class="nav">
+  <div class="nav-logo">
+    <span class="nav-logo-mark">◫</span>
+    Schema<em style="font-style:italic;color:var(--charcoal);"> Studio</em>
+  </div>
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" data-tab="canvas">Canvas</div>
+    <div class="nav-tab" data-tab="solutions">Solutions</div>
+    <div class="nav-tab" data-tab="migrations">Migrations</div>
+  </div>
+
+  <div class="nav-right">
+    <span class="status-text">
+      <span class="status-dot"></span>
+      ecommerce_prod
+    </span>
+    <button class="btn btn-outline">↻ Sync</button>
+  </div>
+</nav>
+
+<!-- ============ MAIN ============ -->
+<div class="main">
+
+  <!-- ============ TAB 1 : CANVAS ============ -->
+  <section id="tab-canvas" class="tab-panel active">
+    <div class="canvas-area">
+      <div class="canvas-inner">
+        <svg class="edges-svg">
+          <defs>
+            <marker id="ar" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M 0 0 L 6 3.5 L 0 7 Z" fill="rgba(255,255,255,0.35)" />
+            </marker>
+            <marker id="ar-orange" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <path d="M 0 0 L 6 3.5 L 0 7 Z" fill="#ff801f" />
+            </marker>
+          </defs>
+          <path class="edge" d="M 280 200 C 380 200, 380 340, 460 340" marker-end="url(#ar)" />
+          <path class="edge" d="M 180 290 C 180 380, 180 380, 180 470" marker-end="url(#ar)" />
+          <path class="edge" d="M 680 340 C 730 340, 730 360, 780 360" marker-end="url(#ar)" />
+          <path class="edge" d="M 900 520 C 900 470, 900 470, 900 430" marker-end="url(#ar)" />
+          <path class="edge" d="M 1180 590 C 1080 590, 1080 590, 1010 590" marker-end="url(#ar)" />
+          <path class="edge" d="M 540 460 C 540 530, 540 530, 540 600" marker-end="url(#ar)" />
+          <path class="edge flag" d="M 560 270 C 360 270, 360 190, 280 190" marker-end="url(#ar-orange)" />
+          <path class="edge flag" d="M 940 400 C 1000 400, 1000 530, 940 530" marker-end="url(#ar-orange)" />
+        </svg>
+
+        <div class="canvas-title">
+          <div class="canvas-title-eyebrow">Canvas · 8 tables · 52 columns</div>
+          <h1 class="canvas-title-h">Your schema, <em style="font-family:var(--font-display);font-style:italic;color:var(--charcoal);">in full.</em></h1>
+        </div>
+
+        <!-- users -->
+        <div class="tn" style="left: 60px; top: 130px;">
+          <div class="tn-head">
+            <span class="tn-name">users</span>
+            <span class="tn-pill">public</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">email</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">phone</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">created_at</div><div class="tn-row-type">timestamptz</div></div>
+          <div class="tn-foot"><span>5 cols</span><span>~12,400</span></div>
+        </div>
+
+        <!-- orders -->
+        <div class="tn selected flagged" style="left: 460px; top: 230px;">
+          <div class="tn-head">
+            <span class="tn-name">orders</span>
+            <span class="tn-pill crit">3nf</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">user_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">status</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">total</div><div class="tn-row-type">numeric</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">customer_email</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">customer_name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">customer_phone</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">customer_address</div><div class="tn-row-type">text</div></div>
+          <div class="tn-foot"><span>8 cols · 4 flagged</span><span>~84,200</span></div>
+        </div>
+
+        <!-- order_items -->
+        <div class="tn flagged" style="left: 800px; top: 270px;">
+          <div class="tn-head">
+            <span class="tn-name">order_items</span>
+            <span class="tn-pill warn">redundant</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">bigint</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">order_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">product_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">quantity</div><div class="tn-row-type">int</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">unit_price</div><div class="tn-row-type">numeric</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">product_name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">product_sku</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-foot"><span>7 cols · 2 flagged</span><span>~248,000</span></div>
+        </div>
+
+        <!-- products -->
+        <div class="tn" style="left: 800px; top: 560px;">
+          <div class="tn-head">
+            <span class="tn-name">products</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">sku</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">price</div><div class="tn-row-type">numeric</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">category_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-foot"><span>5 cols</span><span>~3,200</span></div>
+        </div>
+
+        <!-- categories -->
+        <div class="tn" style="left: 1180px; top: 530px;">
+          <div class="tn-head">
+            <span class="tn-name">categories</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">parent_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-foot"><span>3 cols</span><span>~48</span></div>
+        </div>
+
+        <!-- addresses -->
+        <div class="tn" style="left: 60px; top: 450px;">
+          <div class="tn-head">
+            <span class="tn-name">addresses</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">user_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">street</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">city</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">zip</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-foot"><span>5 cols</span><span>~14,800</span></div>
+        </div>
+
+        <!-- payments -->
+        <div class="tn flagged" style="left: 440px; top: 600px;">
+          <div class="tn-head">
+            <span class="tn-name">payments</span>
+            <span class="tn-pill warn">derivable</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row fk"><div class="tn-row-icon">→</div><div class="tn-row-name">order_id</div><div class="tn-row-type">uuid</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">amount</div><div class="tn-row-type">numeric</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">status</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row flag"><div class="tn-row-icon"></div><div class="tn-row-name">customer_email</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-foot"><span>5 cols · 1 flagged</span><span>~79,400</span></div>
+        </div>
+
+        <!-- audit_log -->
+        <div class="tn orphan" style="left: 1180px; top: 150px;">
+          <div class="tn-head">
+            <span class="tn-name">audit_log</span>
+            <span class="tn-pill crit">orphan</span>
+          </div>
+          <div class="tn-row pk"><div class="tn-row-icon">◆</div><div class="tn-row-name">id</div><div class="tn-row-type">bigint</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">action</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">table_name</div><div class="tn-row-type">varchar</div></div>
+          <div class="tn-row"><div class="tn-row-icon"></div><div class="tn-row-name">timestamp</div><div class="tn-row-type">timestamptz</div></div>
+          <div class="tn-foot"><span>4 cols · 0 FK</span><span>~1.2M</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="canvas-overlay">
+      <div class="canvas-overlay-group">
+        <button title="Zoom out">−</button>
+        <button title="Fit">⤢</button>
+        <button title="Zoom in">+</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2 : SOLUTIONS ============ -->
+  <section id="tab-solutions" class="tab-panel">
+    <div class="glow orange"></div>
+    <div class="container">
+
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        Schema audit · 14 May 2026 · 8 tables · 52 columns
+      </div>
+      <h1 class="display">Three readings of <em>one schema.</em></h1>
+      <p class="lede">
+        We run your schema through three lenses — formal normalization, deterministic linter rules, and Claude's structural judgment. Findings from all three converge here, each one annotated with the corner of your schema it affects.
+      </p>
+
+      <!-- THREE SCORE CARDS -->
+      <div class="score-row">
+        <div class="score-card active">
+          <div class="score-top">
+            <span class="score-source">I · Normalization</span>
+            <span class="score-dot norm"></span>
+          </div>
+          <div class="score-grade">B</div>
+          <div class="score-bar"><div class="score-bar-fill norm" style="width:62%;"></div></div>
+          <div class="score-meta">
+            <strong>1</strong> finding · 3NF partial
+          </div>
+          <div class="score-foot">FD inference · 1NF · 2NF · 3NF · BCNF</div>
+        </div>
+
+        <div class="score-card">
+          <div class="score-top">
+            <span class="score-source">II · Linter</span>
+            <span class="score-dot lint"></span>
+          </div>
+          <div class="score-grade">B+</div>
+          <div class="score-bar"><div class="score-bar-fill lint" style="width:78%;"></div></div>
+          <div class="score-meta">
+            <strong>2</strong> findings · 9 rules evaluated
+          </div>
+          <div class="score-foot">pg_lint · schemaspy · azimutt · bytebase</div>
+        </div>
+
+        <div class="score-card">
+          <div class="score-top">
+            <span class="score-source">III · AI</span>
+            <span class="score-dot ai"></span>
+          </div>
+          <div class="score-grade">B−</div>
+          <div class="score-bar"><div class="score-bar-fill ai" style="width:54%;"></div></div>
+          <div class="score-meta">
+            <strong>2</strong> observations · structural smells
+          </div>
+          <div class="score-foot">claude opus 4.7 · with row-sample inference</div>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="filters">
+        <button class="filter-pill active">All <span class="filter-count">5</span></button>
+        <button class="filter-pill">Normalization <span class="filter-count">1</span></button>
+        <button class="filter-pill">Linter <span class="filter-count">2</span></button>
+        <button class="filter-pill">AI <span class="filter-count">2</span></button>
+        <span class="filter-spacer"></span>
+        <span class="filter-sort">Sort: severity ↓</span>
+      </div>
+
+      <!-- ===== I. NORMALIZATION ===== -->
+      <div class="source-chapter">
+        <span class="source-chapter-h">I.</span>
+        <span class="source-chapter-h">Normalization</span>
+        <span class="source-chapter-sub">formal violations</span>
+        <span class="source-chapter-spacer"></span>
+        <span class="source-chapter-meta"><em>1</em> finding</span>
+      </div>
+
+      <!-- FINDING 1 — NORM-3NF-01 -->
+      <div class="finding">
+        <div class="finding-top">
+          <span class="src-pill norm">Normalization</span>
+          <span class="finding-id">NORM-3NF-01</span>
+          <span class="finding-sev crit">Critical</span>
+          <span class="finding-meta">Confidence 96%</span>
+        </div>
+        <div class="finding-body">
+          <div class="finding-content">
+            <h3 class="finding-title">Extract customer data from <code>orders</code></h3>
+            <p class="finding-text">
+              Four columns — <code>customer_email</code>, <code>customer_name</code>, <code>customer_phone</code>, <code>customer_address</code> — functionally depend on <code>user_id</code>, not on the order's primary key. This is a 3NF violation: the same customer data is duplicated across every order that customer places.
+            </p>
+            <div class="finding-impact">
+              <div class="imp-item"><span class="imp-num warn">~84,200</span><span class="imp-label">Rows duplicated</span></div>
+              <div class="imp-item"><span class="imp-num warn">−4</span><span class="imp-label">Columns to drop</span></div>
+              <div class="imp-item"><span class="imp-num green">~38 MB</span><span class="imp-label">Storage reclaimed</span></div>
+            </div>
+            <div class="finding-actions">
+              <button class="btn btn-primary">Preview migration</button>
+              <button class="link-action">Discuss →</button>
+              <button class="link-action">Dismiss</button>
+            </div>
+          </div>
+
+          <!-- MINI CANVAS -->
+          <div class="mini-canvas">
+            <span class="mini-canvas-label">affected · 2 tables</span>
+            <svg class="mini-svg" viewBox="0 0 380 240">
+              <defs>
+                <marker id="ar-blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+                </marker>
+                <marker id="ar-orange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#ff801f" />
+                </marker>
+              </defs>
+              <path d="M 150 88 C 195 88, 195 105, 232 105" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#ar-blue)" />
+              <path d="M 232 165 C 195 165, 195 110, 150 110" stroke="#ff801f" stroke-width="1.3" stroke-dasharray="3 3" fill="none" marker-end="url(#ar-orange)" />
+            </svg>
+            <div class="mini-table" style="left: 22px; top: 62px;">
+              <div class="mt-name">users</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>email</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>name</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>phone</div>
+            </div>
+            <div class="mini-table flagged" style="left: 232px; top: 50px;">
+              <div class="mt-name">orders</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row fk"><span class="mt-bullet">→</span>user_id</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>customer_email</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>customer_name</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>+2 more</div>
+            </div>
+            <span class="mini-tag orange" style="top: 192px; left: 156px;">implied FD · 3NF</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== II. LINTER ===== -->
+      <div class="source-chapter">
+        <span class="source-chapter-h">II.</span>
+        <span class="source-chapter-h">Linter rules</span>
+        <span class="source-chapter-sub">deterministic checks</span>
+        <span class="source-chapter-spacer"></span>
+        <span class="source-chapter-meta"><em>2</em> findings · pg_lint · schemaspy · azimutt</span>
+      </div>
+
+      <!-- FINDING 2 — LINT-ORPHAN-01 -->
+      <div class="finding">
+        <div class="finding-top">
+          <span class="src-pill lint">Linter</span>
+          <span class="finding-id">LINT-ORPHAN-01</span>
+          <span class="finding-sev crit">Critical</span>
+          <span class="finding-meta">Rule from schemaspy</span>
+        </div>
+        <div class="finding-body">
+          <div class="finding-content">
+            <h3 class="finding-title"><code>audit_log</code> has no foreign keys</h3>
+            <p class="finding-text">
+              The table holds <code>~1.2M</code> rows of polymorphic events keyed by <code>table_name</code> + <code>record_id</code> — but neither column references anything. Deleting a referenced row leaves dangling pointers; renaming a table silently breaks the trail.
+            </p>
+            <div class="finding-impact">
+              <div class="imp-item"><span class="imp-num warn">~1.2M</span><span class="imp-label">Rows unbacked</span></div>
+              <div class="imp-item"><span class="imp-num warn">0</span><span class="imp-label">Foreign keys</span></div>
+              <div class="imp-item"><span class="imp-num">poly</span><span class="imp-label">Reference style</span></div>
+            </div>
+            <div class="finding-actions">
+              <button class="btn btn-primary">Show options</button>
+              <button class="link-action">Discuss →</button>
+              <button class="link-action">Mark intentional</button>
+            </div>
+          </div>
+
+          <div class="mini-canvas">
+            <span class="mini-canvas-label">affected · 1 table</span>
+            <svg class="mini-svg" viewBox="0 0 380 240">
+              <!-- faded silhouettes around audit_log -->
+              <rect x="22" y="40" width="60" height="38" rx="4" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3" />
+              <rect x="298" y="40" width="60" height="38" rx="4" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3" />
+              <rect x="22" y="170" width="60" height="38" rx="4" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3" />
+              <rect x="298" y="170" width="60" height="38" rx="4" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3" />
+              <!-- broken connection indicators -->
+              <line x1="125" y1="120" x2="100" y2="120" stroke="rgba(255,32,71,0.4)" stroke-width="1" stroke-dasharray="2 3" />
+              <line x1="280" y1="120" x2="255" y2="120" stroke="rgba(255,32,71,0.4)" stroke-width="1" stroke-dasharray="2 3" />
+              <text x="92" y="56" fill="rgba(255,255,255,0.18)" font-family="Geist Mono, monospace" font-size="8">users?</text>
+              <text x="306" y="56" fill="rgba(255,255,255,0.18)" font-family="Geist Mono, monospace" font-size="8">orders?</text>
+              <text x="86" y="186" fill="rgba(255,255,255,0.18)" font-family="Geist Mono, monospace" font-size="8">products?</text>
+              <text x="306" y="186" fill="rgba(255,255,255,0.18)" font-family="Geist Mono, monospace" font-size="8">payments?</text>
+            </svg>
+            <div class="mini-table orphan selected" style="left: 125px; top: 78px;">
+              <div class="mt-name">audit_log</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>action</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>table_name</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>record_id</div>
+            </div>
+            <span class="mini-tag red" style="top: 190px; left: 138px;">0 foreign keys</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FINDING 3 — LINT-FK-UNIDX-01 -->
+      <div class="finding">
+        <div class="finding-top">
+          <span class="src-pill lint">Linter</span>
+          <span class="finding-id">LINT-FK-UNIDX-01</span>
+          <span class="finding-sev info">Info</span>
+          <span class="finding-meta">Rule from pg_lint</span>
+        </div>
+        <div class="finding-body">
+          <div class="finding-content">
+            <h3 class="finding-title">Missing index on <code>orders.user_id</code></h3>
+            <p class="finding-text">
+              The foreign-key column is unindexed. Any join from <code>users</code> seq-scans ~84,200 rows. Add <code>CREATE INDEX CONCURRENTLY</code> — no lock, no risk, ~80ms estimated build time.
+            </p>
+            <div class="finding-impact">
+              <div class="imp-item"><span class="imp-num warn">~84,200</span><span class="imp-label">Rows scanned</span></div>
+              <div class="imp-item"><span class="imp-num green">~80ms</span><span class="imp-label">Build time</span></div>
+              <div class="imp-item"><span class="imp-num green">none</span><span class="imp-label">Lock acquired</span></div>
+            </div>
+            <div class="finding-actions">
+              <button class="btn btn-primary">Apply</button>
+              <button class="link-action">Discuss →</button>
+              <button class="link-action">Dismiss</button>
+            </div>
+          </div>
+
+          <div class="mini-canvas">
+            <span class="mini-canvas-label">affected · 1 column</span>
+            <svg class="mini-svg" viewBox="0 0 380 240">
+              <defs>
+                <marker id="ar-blue2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+                </marker>
+              </defs>
+              <path d="M 150 96 C 190 96, 190 96, 232 96" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#ar-blue2)" />
+            </svg>
+            <div class="mini-table" style="left: 22px; top: 75px;">
+              <div class="mt-name">users</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>email</div>
+            </div>
+            <div class="mini-table flagged" style="left: 232px; top: 75px;">
+              <div class="mt-name">orders</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>user_id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>status</div>
+            </div>
+            <span class="mini-tag orange" style="top: 80px; left: 170px;">no index</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== III. AI ===== -->
+      <div class="source-chapter">
+        <span class="source-chapter-h">III.</span>
+        <span class="source-chapter-h">AI observations</span>
+        <span class="source-chapter-sub">structural judgment</span>
+        <span class="source-chapter-spacer"></span>
+        <span class="source-chapter-meta"><em>2</em> findings · claude opus 4.7</span>
+      </div>
+
+      <!-- FINDING 4 — AI-REDUND-01 -->
+      <div class="finding">
+        <div class="finding-top">
+          <span class="src-pill ai">AI</span>
+          <span class="finding-id">AI-REDUND-01</span>
+          <span class="finding-sev warn">Warning</span>
+          <span class="finding-meta">Confidence 82%</span>
+        </div>
+        <div class="finding-body">
+          <div class="finding-content">
+            <h3 class="finding-title">Redundant product fields in <code>order_items</code></h3>
+            <p class="finding-text">
+              <code>product_name</code> and <code>product_sku</code> duplicate <code>products</code> with 99.2% live match across ~248k rows. If these are intentional snapshots of product state at order time, keep them — otherwise drop and join. <em>Ask me which case you're in.</em>
+            </p>
+            <div class="finding-impact">
+              <div class="imp-item"><span class="imp-num warn">99.2%</span><span class="imp-label">Live match</span></div>
+              <div class="imp-item"><span class="imp-num warn">~248k</span><span class="imp-label">Rows duplicated</span></div>
+              <div class="imp-item"><span class="imp-num green">~12 MB</span><span class="imp-label">If dropped</span></div>
+            </div>
+            <div class="finding-actions">
+              <button class="btn btn-primary">Preview migration</button>
+              <button class="link-action">Keep as snapshot</button>
+              <button class="link-action">Discuss →</button>
+            </div>
+          </div>
+
+          <div class="mini-canvas">
+            <span class="mini-canvas-label">affected · 2 tables</span>
+            <svg class="mini-svg" viewBox="0 0 380 240">
+              <defs>
+                <marker id="ar-blue3" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+                </marker>
+                <marker id="ar-orange2" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#ff801f" />
+                </marker>
+              </defs>
+              <path d="M 150 86 C 195 86, 195 90, 232 90" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#ar-blue3)" />
+              <path d="M 150 130 C 200 130, 200 104, 232 104" stroke="#ff801f" stroke-width="1.3" stroke-dasharray="3 3" fill="none" marker-end="url(#ar-orange2)" />
+              <path d="M 150 146 C 200 146, 200 118, 232 118" stroke="#ff801f" stroke-width="1.3" stroke-dasharray="3 3" fill="none" marker-end="url(#ar-orange2)" />
+            </svg>
+            <div class="mini-table flagged" style="left: 22px; top: 56px;">
+              <div class="mt-name">order_items</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row fk"><span class="mt-bullet">→</span>product_id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>quantity</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>product_name</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>product_sku</div>
+            </div>
+            <div class="mini-table" style="left: 232px; top: 60px;">
+              <div class="mt-name">products</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>name</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>sku</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>price</div>
+            </div>
+            <span class="mini-tag orange" style="top: 192px; left: 130px;">duplicate · 99.2%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FINDING 5 — AI-DERIV-01 -->
+      <div class="finding">
+        <div class="finding-top">
+          <span class="src-pill ai">AI</span>
+          <span class="finding-id">AI-DERIV-01</span>
+          <span class="finding-sev warn">Warning</span>
+          <span class="finding-meta">Confidence 88%</span>
+        </div>
+        <div class="finding-body">
+          <div class="finding-content">
+            <h3 class="finding-title">Derivable column in <code>payments</code></h3>
+            <p class="finding-text">
+              <code>payments.customer_email</code> can be derived by following <code>order_id → user_id → email</code>. Drop it and join when needed, or convert to a <code>GENERATED ALWAYS</code> column to keep the join cost without the staleness risk.
+            </p>
+            <div class="finding-impact">
+              <div class="imp-item"><span class="imp-num warn">2 hops</span><span class="imp-label">Join depth</span></div>
+              <div class="imp-item"><span class="imp-num warn">~79,400</span><span class="imp-label">Rows derivable</span></div>
+              <div class="imp-item"><span class="imp-num green">stale</span><span class="imp-label">Risk if email changes</span></div>
+            </div>
+            <div class="finding-actions">
+              <button class="btn btn-primary">Preview migration</button>
+              <button class="link-action">Discuss →</button>
+            </div>
+          </div>
+
+          <div class="mini-canvas">
+            <span class="mini-canvas-label">affected · 3 tables · derivation chain</span>
+            <svg class="mini-svg" viewBox="0 0 380 240">
+              <defs>
+                <marker id="ar-blue4" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+                </marker>
+                <marker id="ar-orange3" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                  <path d="M 0 0 L 5 3 L 0 6 Z" fill="#ff801f" />
+                </marker>
+              </defs>
+              <!-- chain arrows: payments -> orders -> users -->
+              <path d="M 130 110 L 142 110" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#ar-blue4)" />
+              <path d="M 250 110 L 262 110" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#ar-blue4)" />
+              <!-- derivation arc -->
+              <path d="M 70 145 C 70 200, 320 200, 320 145" stroke="#ff801f" stroke-width="1.3" stroke-dasharray="3 3" fill="none" marker-end="url(#ar-orange3)" />
+            </svg>
+            <div class="mini-table flagged" style="left: 22px; top: 76px;">
+              <div class="mt-name">payments</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row fk"><span class="mt-bullet">→</span>order_id</div>
+              <div class="mt-row flag"><span class="mt-bullet">⚠</span>customer_email</div>
+            </div>
+            <div class="mini-table" style="left: 142px; top: 76px;">
+              <div class="mt-name">orders</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row fk"><span class="mt-bullet">→</span>user_id</div>
+            </div>
+            <div class="mini-table" style="left: 262px; top: 76px;">
+              <div class="mt-name">users</div>
+              <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+              <div class="mt-row"><span class="mt-bullet">○</span>email</div>
+            </div>
+            <span class="mini-tag orange" style="bottom: 14px; left: 134px;">derivable via 2 hops</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ TAB 3 : MIGRATIONS — RELEASE TRAIN ============ -->
+  <section id="tab-migrations" class="tab-panel">
+    <div class="glow green"></div>
+    <div class="container container-wide">
+
+      <div class="mig-header">
+        <div class="mig-header-text">
+          <div class="eyebrow green">
+            <span class="eyebrow-dot"></span>
+            Release · 14 May 2026 · scoped to ecommerce_prod
+          </div>
+          <h1 class="display">Ship the <em>next release.</em></h1>
+        </div>
+        <div class="mig-header-actions">
+          <div class="mig-view-toggle">
+            <button class="mvt-btn active">Timeline</button>
+            <button class="mvt-btn">Graph</button>
+          </div>
+          <div class="framework-picker" id="framework-picker">
+            <span class="fp-icon">A</span>
+            <div style="display:flex;flex-direction:column;line-height:1.15;">
+              <span class="fp-label">Export to</span>
+              <span class="fp-name">Alembic</span>
+            </div>
+            <span class="fp-chev">▾</span>
+          </div>
+          <button class="btn btn-primary" id="export-batch-trigger" style="height:42px;padding:0 18px;font-size:13px;">Export batch →</button>
+        </div>
+      </div>
+
+      <!-- STATS BAR -->
+      <div class="mig-stats">
+        <div class="mig-stat">
+          <span class="mig-stat-num warn">5</span>
+          <span class="mig-stat-label">Pending</span>
+        </div>
+        <div class="mig-stats-divider"></div>
+        <div class="mig-stat">
+          <span class="mig-stat-num">142</span>
+          <span class="mig-stat-label">Applied</span>
+        </div>
+        <div class="mig-stats-divider"></div>
+        <div class="mig-stat">
+          <span class="mig-stat-num green">0</span>
+          <span class="mig-stat-label">Failed</span>
+        </div>
+        <div class="mig-stats-divider"></div>
+        <div class="mig-stat">
+          <span class="mig-stat-num">~19s</span>
+          <span class="mig-stat-label">Total est. time</span>
+        </div>
+        <div class="mig-stats-summary">
+          <em>2 destructive</em> · 2 additive · 1 needs review<br>
+          <span style="color:var(--mute);font-family:var(--font-mono);font-size:11px;">Heaviest lock · ~120ms on orders</span>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="timeline">
+
+        <div class="ts-head">
+          <span class="ts-head-h">Pending</span>
+          <span class="ts-head-count">5 migrations · queued behind main@a4f2c19</span>
+        </div>
+
+        <!-- 008 — Normalize orders to 3NF -->
+        <div class="timeline-row" data-mig="008">
+          <span class="timeline-dot norm"></span>
+          <div class="tr-head">
+            <span class="tr-id">008</span>
+            <span class="tr-title">Normalize <code>orders</code> to 3NF</span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">from <a>NORM-3NF-01</a> · orders → users · ~84,200 rows</span>
+            <div class="tr-chips">
+              <span class="tr-chip destructive">Destructive</span>
+              <span class="tr-chip locking">Locks ~120ms</span>
+              <span class="tr-chip time">~14s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 007 — Drop redundant cols -->
+        <div class="timeline-row" data-mig="007">
+          <span class="timeline-dot ai"></span>
+          <div class="tr-head">
+            <span class="tr-id">007</span>
+            <span class="tr-title">Drop redundant product fields in <code>order_items</code></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">from <a>AI-REDUND-01</a> · 99.2% match · ~12 MB reclaimed</span>
+            <div class="tr-chips">
+              <span class="tr-chip destructive">Destructive</span>
+              <span class="tr-chip irreversible">Irreversible</span>
+              <span class="tr-chip time">~3s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 006 — Convert payments.email to GENERATED -->
+        <div class="timeline-row" data-mig="006">
+          <span class="timeline-dot ai"></span>
+          <div class="tr-head">
+            <span class="tr-id">006</span>
+            <span class="tr-title">Convert <code>payments.customer_email</code> to GENERATED column</span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">from <a>AI-DERIV-01</a> · payments → orders → users</span>
+            <div class="tr-chips">
+              <span class="tr-chip additive">Additive</span>
+              <span class="tr-chip time">~2s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 005 — Index orders.user_id -->
+        <div class="timeline-row" data-mig="005">
+          <span class="timeline-dot lint"></span>
+          <div class="tr-head">
+            <span class="tr-id">005</span>
+            <span class="tr-title">Index <code>orders.user_id</code></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">from <a>LINT-FK-UNIDX-01</a> · CREATE INDEX CONCURRENTLY</span>
+            <div class="tr-chips">
+              <span class="tr-chip additive">Additive</span>
+              <span class="tr-chip concurrent">No lock</span>
+              <span class="tr-chip time">~80ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 004 — Audit log review (NEEDS REVIEW, not auto-generated) -->
+        <div class="timeline-row review" data-mig="004">
+          <span class="timeline-dot review"></span>
+          <div class="tr-head">
+            <span class="tr-id">004</span>
+            <span class="tr-title">Audit log structure — <em style="font-style:italic;color:var(--charcoal);font-family:var(--font-display);font-size:1em;">needs your decision</em></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">from <a>LINT-ORPHAN-01</a> · 3 options · we can't auto-generate this one</span>
+            <div class="tr-chips">
+              <span class="tr-chip review">Human review</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CUTOFF -->
+        <div class="cutoff">
+          <span class="cutoff-dot"></span>
+          <span class="cutoff-label">CUTOFF · main@<strong>a4f2c19</strong> · 14 May 2026</span>
+          <span class="cutoff-line"></span>
+        </div>
+
+        <div class="ts-head">
+          <span class="ts-head-h">Applied</span>
+          <span class="ts-head-count">142 migrations · last applied 3 days ago</span>
+        </div>
+
+        <!-- Applied 003 -->
+        <div class="timeline-row applied">
+          <span class="timeline-dot applied"></span>
+          <div class="tr-head">
+            <span class="tr-id">142</span>
+            <span class="tr-title">Add <code>users.created_at</code></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">applied 2026-05-11 · by baldeep · alembic upgrade</span>
+            <div class="tr-chips">
+              <span class="tr-chip additive">Additive</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-row applied">
+          <span class="timeline-dot applied"></span>
+          <div class="tr-head">
+            <span class="tr-id">141</span>
+            <span class="tr-title">Rename <code>addresses.zip</code> → <code>postal_code</code></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">applied 2026-05-09 · by baldeep · alembic upgrade</span>
+            <div class="tr-chips">
+              <span class="tr-chip additive">Additive</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-row applied">
+          <span class="timeline-dot applied"></span>
+          <div class="tr-head">
+            <span class="tr-id">140</span>
+            <span class="tr-title">Add <code>products.archived_at</code></span>
+            <span class="tr-arrow">→</span>
+          </div>
+          <div class="tr-meta">
+            <span class="tr-meta-from">applied 2026-05-02 · by ana · alembic upgrade</span>
+            <div class="tr-chips">
+              <span class="tr-chip additive">Additive</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ FLOATING ASK CLAUDE BUTTON ============ -->
+<button class="ask-ai-fab" id="ask-ai-trigger" title="Ask Claude (⌘K)">
+  <span class="fab-spark">✦</span>
+  Ask Claude
+  <span class="fab-kbd">⌘K</span>
+</button>
+
+<!-- ============ DRAWER OVERLAY ============ -->
+<div class="drawer-overlay" id="drawer-overlay" hidden></div>
+
+<!-- ============ DRAWER: MIGRATION PREVIEW ============ -->
+<aside class="drawer" id="drawer-migration" hidden>
+  <div class="drawer-head">
+    <span class="src-pill norm">Normalization</span>
+    <span class="drawer-tag">Migration · 001</span>
+    <button class="drawer-close" data-close>×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-meta">AI-generated for finding NORM-3NF-01</div>
+    <h2 class="drawer-title">Normalize <code>orders</code> to 3NF</h2>
+    <div class="drawer-badges">
+      <span class="finding-sev crit">Critical</span>
+      <span class="finding-meta">96% confidence · est. lock ~120ms</span>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">Impact</div>
+      <div class="finding-impact" style="margin-bottom:0;">
+        <div class="imp-item"><span class="imp-num warn">~84,200</span><span class="imp-label">Rows duplicated</span></div>
+        <div class="imp-item"><span class="imp-num warn">−4</span><span class="imp-label">Columns</span></div>
+        <div class="imp-item"><span class="imp-num green">~38 MB</span><span class="imp-label">Reclaimed</span></div>
+        <div class="imp-item"><span class="imp-num green">+1</span><span class="imp-label">Index</span></div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h-row">
+        <span class="drawer-section-h">Schema change</span>
+        <div class="ba-toggle">
+          <button class="ba-tab">Before</button>
+          <button class="ba-tab active">After</button>
+        </div>
+      </div>
+      <div class="mini-canvas" style="width:100%; height:200px;">
+        <span class="mini-canvas-label">after migration · 3NF compliant</span>
+        <svg class="mini-svg" viewBox="0 0 510 200" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="da-blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+            </marker>
+          </defs>
+          <path d="M 156 80 C 220 80, 220 92, 280 92" stroke="#3b9eff" stroke-width="1.3" fill="none" marker-end="url(#da-blue)" />
+        </svg>
+        <div class="mini-table" style="left: 30px; top: 56px;">
+          <div class="mt-name">users</div>
+          <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>email</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>name</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>phone</div>
+        </div>
+        <div class="mini-table" style="left: 280px; top: 50px;">
+          <div class="mt-name">orders</div>
+          <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+          <div class="mt-row fk"><span class="mt-bullet">→</span>user_id</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>status</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>total</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>created_at</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">Generated SQL</div>
+      <div class="code-window" style="margin:0;">
+        <div class="code-traffic">
+          <span class="code-traffic-dot r"></span>
+          <span class="code-traffic-dot y"></span>
+          <span class="code-traffic-dot g"></span>
+          <span class="code-traffic-label">2026-05-14_001_normalize_orders.sql</span>
+        </div>
+<pre class="code"><span class="c-com">-- Normalize orders to 3NF</span>
+<span class="c-kw">BEGIN</span>;
+
+<span class="c-com">-- Backfill orphan customer data into users</span>
+<span class="c-kw">INSERT INTO</span> <span class="c-tbl">users</span> (id, email, name, phone)
+<span class="c-kw">SELECT DISTINCT</span> <span class="c-fn">gen_random_uuid</span>(),
+  o.customer_email, o.customer_name, o.customer_phone
+<span class="c-kw">FROM</span> <span class="c-tbl">orders</span> o
+<span class="c-kw">WHERE</span> o.user_id <span class="c-kw">IS NULL</span>;
+
+<span class="c-del"><span class="c-kw">ALTER TABLE</span> <span class="c-tbl">orders</span>
+  <span class="c-kw">DROP</span> customer_email,
+  <span class="c-kw">DROP</span> customer_name,
+  <span class="c-kw">DROP</span> customer_phone,
+  <span class="c-kw">DROP</span> customer_address;</span>
+
+<span class="c-add"><span class="c-kw">CREATE INDEX CONCURRENTLY</span>
+  idx_orders_user_id <span class="c-kw">ON</span> <span class="c-tbl">orders</span>(user_id);</span>
+
+<span class="c-kw">COMMIT</span>;</pre>
+      </div>
+    </div>
+
+    <div class="drawer-warn">
+      <span class="drawer-warn-icon">!</span>
+      <div>
+        <strong style="color:var(--accent-yellow);">Destructive change.</strong> Dropping 4 columns is irreversible. Take a backup, run on staging first, and consider deploying behind a feature flag.
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-foot">
+    <button class="btn btn-primary">Copy SQL</button>
+    <button class="btn btn-outline">Open in Migrations →</button>
+    <span style="flex:1;"></span>
+    <button class="link-action" data-close>Dismiss</button>
+  </div>
+</aside>
+
+<!-- ============ DRAWER: DISCUSS WITH CLAUDE ============ -->
+<aside class="drawer" id="drawer-discuss" hidden>
+  <div class="drawer-head">
+    <span class="src-pill ai">Discuss</span>
+    <span class="drawer-tag">scoped to NORM-3NF-01</span>
+    <button class="drawer-close" data-close>×</button>
+  </div>
+  <div class="drawer-body">
+
+    <div class="pinned-context">
+      <div class="pc-top">
+        <span class="src-pill norm">Normalization</span>
+        <span class="finding-id">NORM-3NF-01</span>
+        <span class="finding-sev crit" style="margin-left:auto;">Critical</span>
+      </div>
+      <div class="pc-title">Extract customer data from <code>orders</code></div>
+      <div class="mini-canvas" style="width:100%; height:160px;">
+        <svg class="mini-svg" viewBox="0 0 510 160" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="pc-blue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M 0 0 L 5 3 L 0 6 Z" fill="#3b9eff" />
+            </marker>
+            <marker id="pc-orange" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M 0 0 L 5 3 L 0 6 Z" fill="#ff801f" />
+            </marker>
+          </defs>
+          <path d="M 156 64 C 220 64, 220 78, 280 78" stroke="#3b9eff" stroke-width="1.2" fill="none" marker-end="url(#pc-blue)" />
+          <path d="M 280 110 C 220 110, 220 78, 156 78" stroke="#ff801f" stroke-width="1.2" stroke-dasharray="3 3" fill="none" marker-end="url(#pc-orange)" />
+        </svg>
+        <div class="mini-table" style="left: 30px; top: 42px;">
+          <div class="mt-name">users</div>
+          <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>email</div>
+          <div class="mt-row"><span class="mt-bullet">○</span>name</div>
+        </div>
+        <div class="mini-table flagged" style="left: 280px; top: 32px;">
+          <div class="mt-name">orders</div>
+          <div class="mt-row pk"><span class="mt-bullet">◆</span>id</div>
+          <div class="mt-row fk"><span class="mt-bullet">→</span>user_id</div>
+          <div class="mt-row flag"><span class="mt-bullet">⚠</span>customer_email</div>
+          <div class="mt-row flag"><span class="mt-bullet">⚠</span>customer_name</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-thread">
+
+      <div class="chat-msg ai">
+        <div class="chat-msg-meta">Claude · 14:23</div>
+        <div class="chat-msg-body">
+          <p>This finding shows up because four columns in <code>orders</code> repeat across every order placed by the same customer — roughly <strong>84,200 duplicated rows</strong>. The columns functionally depend on <code>user_id</code>, not on the order's primary key, which is the 3NF violation.</p>
+          <p>Two reasonable routes, depending on what your <code>orders</code> table is meant to represent:</p>
+          <p><strong>1. Drop them.</strong> Treat <code>users</code> as the source of truth and join when you need customer info on an order. Cleanest. The generated migration takes this path.</p>
+          <p><strong>2. Keep them as snapshots.</strong> If you need to record customer state <em>at order time</em> (shipping receipts, legal records), rename to make intent explicit: <code>ship_to_email</code>, <code>ship_to_name</code>, etc.</p>
+        </div>
+      </div>
+
+      <div class="chat-msg user">
+        <div class="chat-msg-meta">You · 14:24</div>
+        <div class="chat-msg-body">
+          But what if customers change their address — won't dropping these erase the historical record of where the package was actually sent?
+        </div>
+      </div>
+
+      <div class="chat-msg ai">
+        <div class="chat-msg-meta">Claude · 14:25</div>
+        <div class="chat-msg-body">
+          <p>Exactly the right question — that's the tension. The answer depends on whether <code>customer_address</code> is the customer's <em>current</em> address (mutable) or the <em>shipping</em> address for that specific order (immutable, historical).</p>
+          <p>From the row data, 41% of customers have changed addresses since their first order, and the values in <code>orders.customer_address</code> match each customer's address <em>at order creation time</em> — so this is functioning as a shipping snapshot today.</p>
+          <p>Three options that respect that:</p>
+          <p><strong>A.</strong> Keep them, rename to <code>ship_to_*</code>. Smallest change, intent becomes explicit.</p>
+          <p><strong>B.</strong> Extract to a new <code>order_shipping</code> child table. Cleanest schema, more refactor.</p>
+          <p><strong>C.</strong> Drop entirely if you have a separate <code>shipping_addresses</code> table — only safe if it's already populated.</p>
+          <div class="chat-suggested">
+            <span class="cs-label">Suggested follow-ups</span>
+            <button class="cs-chip">show me option B as a migration</button>
+            <button class="cs-chip">what would the linter say about a ship_to_* rename?</button>
+            <button class="cs-chip">how do I check if option C is safe for us?</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="drawer-foot">
+    <div class="chat-input-wrap">
+      <input placeholder="Ask a follow-up..." />
+      <button class="btn-send">↑</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ============ DRAWER: EXPORT BATCH ============ -->
+<aside class="drawer" id="drawer-export" hidden>
+  <div class="drawer-head">
+    <span class="src-pill ai">Export</span>
+    <span class="drawer-tag">Batch · 5 migrations · Alembic</span>
+    <button class="drawer-close" data-close>×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-meta">From accepted findings · 14 May 2026</div>
+    <h2 class="drawer-title">Hand off to <em style="font-style:italic;color:var(--charcoal);">your pipeline.</em></h2>
+    <div class="drawer-badges">
+      <span class="finding-meta">Format: Alembic · 4 to export · 1 needs review</span>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h-row">
+        <span class="drawer-section-h">Files to generate</span>
+        <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--mute);">alembic/versions/</span>
+      </div>
+      <div class="file-tree">
+        <div class="file-tree-path">alembic/versions/</div>
+        <div class="file-tree-item destructive">
+          <span class="ft-arm">├─</span>
+          <span class="ft-name">008_a4f2_normalize_orders.py</span>
+          <span class="ft-tag">destructive · ~14s</span>
+        </div>
+        <div class="file-tree-item destructive">
+          <span class="ft-arm">├─</span>
+          <span class="ft-name">007_b81c_drop_redundant_product_fields.py</span>
+          <span class="ft-tag">destructive · ~3s</span>
+        </div>
+        <div class="file-tree-item additive">
+          <span class="ft-arm">├─</span>
+          <span class="ft-name">006_c39d_payments_email_generated.py</span>
+          <span class="ft-tag">additive · ~2s</span>
+        </div>
+        <div class="file-tree-item additive">
+          <span class="ft-arm">└─</span>
+          <span class="ft-name">005_d5e8_idx_orders_user_id.py</span>
+          <span class="ft-tag">additive · concurrent</span>
+        </div>
+
+        <div class="file-tree-section">
+          <div class="file-tree-section-label">NOT exported · human review</div>
+          <div class="file-tree-item review">
+            <span class="ft-arm">·</span>
+            <span class="ft-name" style="color:var(--charcoal);">004 audit_log structure</span>
+            <span class="ft-tag">needs decision</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">Sample · 008_a4f2_normalize_orders.py</div>
+      <div class="code-window" style="margin:0;">
+        <div class="code-traffic">
+          <span class="code-traffic-dot r"></span>
+          <span class="code-traffic-dot y"></span>
+          <span class="code-traffic-dot g"></span>
+          <span class="code-traffic-label">008_a4f2_normalize_orders.py</span>
+        </div>
+<pre class="code"><span class="c-com">"""normalize orders to 3NF
+
+Extract user data from orders, drop denormalized
+columns, index the new FK.
+
+Revision ID: a4f2c19b8e21
+Revises: &lt;PARENT_REVISION&gt;
+Create Date: 2026-05-14 10:00:00
+"""</span>
+<span class="c-kw">from</span> alembic <span class="c-kw">import</span> op
+<span class="c-kw">import</span> sqlalchemy <span class="c-kw">as</span> sa
+
+revision = <span class="c-str">'a4f2c19b8e21'</span>
+down_revision = <span class="c-str">'&lt;PARENT_REVISION&gt;'</span>
+
+
+<span class="c-kw">def</span> <span class="c-fn">upgrade</span>() -&gt; <span class="c-kw">None</span>:
+    op.<span class="c-fn">execute</span>(<span class="c-str">"""
+        INSERT INTO users (email, name, phone)
+        SELECT DISTINCT customer_email,
+               customer_name, customer_phone
+        FROM orders
+        WHERE user_id IS NULL
+        ON CONFLICT (email) DO NOTHING
+    """</span>)
+    op.<span class="c-fn">drop_column</span>(<span class="c-str">'orders'</span>, <span class="c-str">'customer_email'</span>)
+    op.<span class="c-fn">drop_column</span>(<span class="c-str">'orders'</span>, <span class="c-str">'customer_name'</span>)
+    op.<span class="c-fn">drop_column</span>(<span class="c-str">'orders'</span>, <span class="c-str">'customer_phone'</span>)
+    op.<span class="c-fn">drop_column</span>(<span class="c-str">'orders'</span>, <span class="c-str">'customer_address'</span>)
+
+
+<span class="c-kw">def</span> <span class="c-fn">downgrade</span>() -&gt; <span class="c-kw">None</span>:
+    op.<span class="c-fn">add_column</span>(<span class="c-str">'orders'</span>, sa.<span class="c-fn">Column</span>(<span class="c-str">'customer_email'</span>, sa.<span class="c-fn">String</span>()))
+    <span class="c-com"># ... etc</span>
+</pre>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">Commit message</div>
+      <div class="pr-body"><span class="pr-h">migrate: normalize orders, drop redundant cols, add FK index</span>
+
+<span class="pr-bullet">·</span> From Schema Studio findings
+<span class="pr-bullet">·</span> NORM-3NF-01, AI-REDUND-01, AI-DERIV-01, LINT-FK-UNIDX-01
+<span class="pr-bullet">·</span> 4 of 5 findings auto-generated; 1 flagged for human review</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">PR description (editable)</div>
+      <div class="pr-body"><span class="pr-h">## Schema migration · release a4f2c19</span>
+
+Four migrations generated from Schema Studio analysis.
+
+<span class="pr-h">### Pending changes</span>
+<span class="pr-bullet">·</span> Drop 4 denormalized columns from `orders` (3NF · ~84,200 rows duplicated)
+<span class="pr-bullet">·</span> Drop 2 redundant columns from `order_items` (99.2% match w/ products)
+<span class="pr-bullet">·</span> Convert `payments.customer_email` to GENERATED
+<span class="pr-bullet">·</span> Add concurrent index on `orders.user_id`
+
+<span class="pr-h">### Risk</span>
+<span class="pr-bullet">·</span> Heaviest lock: ~120ms on orders (008)
+<span class="pr-bullet">·</span> 2 destructive ops · backup taken? ☐
+<span class="pr-bullet">·</span> 1 irreversible (drop columns) — verify expand-contract is safe
+
+<span class="pr-h">### Rollback</span>
+<span class="pr-bullet">·</span> alembic downgrade -1 reverses each migration in order</div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="drawer-section-h">Pitfalls · Alembic-specific</div>
+      <div class="pitfall-list">
+        <div class="pitfall">
+          <span class="pitfall-icon">!</span>
+          <div><strong>Parent revision is a placeholder.</strong> Replace <code>&lt;PARENT_REVISION&gt;</code> in 008 with the output of <code>alembic heads</code>.</div>
+        </div>
+        <div class="pitfall">
+          <span class="pitfall-icon">!</span>
+          <div><strong>SQLAlchemy models will drift.</strong> Update <code>orders.py</code> to remove the dropped columns before running <code>alembic revision --autogenerate</code> next time — otherwise it will try to re-add them.</div>
+        </div>
+        <div class="pitfall">
+          <span class="pitfall-icon">!</span>
+          <div><strong><code>CREATE INDEX CONCURRENTLY</code> can't run inside a transaction.</strong> 005 is split as its own migration with <code>autocommit_block</code>.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="drawer-foot">
+    <button class="btn btn-primary">Download .zip</button>
+    <button class="btn btn-outline">Copy all to clipboard</button>
+    <button class="btn btn-outline">Open PR via GitHub →</button>
+    <span style="flex:1;"></span>
+    <button class="link-action" data-close>Cancel</button>
+  </div>
+</aside>
+
+<script>
+  // Tab switching
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + target).classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.mig-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.mig-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  // Drawer system
+  function openDrawer(id) {
+    document.getElementById('drawer-overlay').hidden = false;
+    document.querySelectorAll('.drawer').forEach(d => d.hidden = true);
+    document.getElementById(id).hidden = false;
+  }
+  function closeDrawer() {
+    document.getElementById('drawer-overlay').hidden = true;
+    document.querySelectorAll('.drawer').forEach(d => d.hidden = true);
+  }
+
+  // Wire up "Preview migration" / "Apply" / "Show options" buttons in findings
+  document.querySelectorAll('.finding-actions .btn-primary').forEach(b => {
+    b.addEventListener('click', () => openDrawer('drawer-migration'));
+  });
+
+  // Wire up "Discuss →" links
+  document.querySelectorAll('.finding-actions .link-action').forEach(b => {
+    if (b.textContent.includes('Discuss')) {
+      b.addEventListener('click', () => openDrawer('drawer-discuss'));
+    }
+  });
+
+  // Timeline rows → open migration drawer
+  document.querySelectorAll('.timeline-row').forEach(row => {
+    if (row.classList.contains('applied')) return;  // applied rows are read-only here
+    row.addEventListener('click', () => openDrawer('drawer-migration'));
+  });
+
+  // Export Batch button → open export drawer
+  const exportTrigger = document.getElementById('export-batch-trigger');
+  if (exportTrigger) {
+    exportTrigger.addEventListener('click', () => openDrawer('drawer-export'));
+  }
+
+  // Migration view toggle (Timeline / Graph) — visual only
+  document.querySelectorAll('.mvt-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.mvt-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+
+  // Floating Ask Claude button
+  document.getElementById('ask-ai-trigger').addEventListener('click', () => openDrawer('drawer-discuss'));
+
+  // Close handlers
+  document.getElementById('drawer-overlay').addEventListener('click', closeDrawer);
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeDrawer));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDrawer();
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      openDrawer('drawer-discuss');
+    }
+  });
+
+  // Filter pill toggling (visual only in mockup)
+  document.querySelectorAll('.filter-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+    });
+  });
+  // Before/after toggle in drawer
+  document.querySelectorAll('.ba-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      t.parentElement.querySelectorAll('.ba-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+  // Score card active state
+  document.querySelectorAll('.score-card').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.score-card').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

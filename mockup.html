@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Schema Studio — Mockup</title>
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --bg-elevated: #111114;
+    --bg-card: #18181c;
+    --bg-card-hover: #1d1d22;
+    --border: #25252a;
+    --border-strong: #35353d;
+    --text: #ececee;
+    --text-muted: #8a8a92;
+    --text-dim: #5a5a62;
+    --accent: #3ecf8e;
+    --accent-dim: #3ecf8e22;
+    --indigo: #818cf8;
+    --indigo-dim: #818cf822;
+    --amber: #f5a524;
+    --amber-dim: #f5a52422;
+    --red: #ef4444;
+    --red-dim: #ef444422;
+    --blue: #3b82f6;
+    --blue-dim: #3b82f622;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 14px;
+  }
+  .logo-mark {
+    width: 24px; height: 24px;
+    background: linear-gradient(135deg, var(--accent), var(--indigo));
+    border-radius: 6px;
+    display: grid; place-items: center;
+    font-size: 14px;
+  }
+  .project-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .project-pill:hover { background: var(--bg-card-hover); }
+  .project-pill .chev { color: var(--text-dim); }
+
+  .tabs {
+    display: flex; gap: 4px;
+    margin-left: 16px;
+  }
+  .tab {
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .12s ease;
+  }
+  .tab:hover { background: var(--bg-card); color: var(--text); }
+  .tab.active {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .conn-status {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-dim);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .conn-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--accent);
+  }
+  .icon-btn {
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--bg-card); color: var(--text); }
+
+  /* ============ LAYOUT ============ */
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr 360px;
+    height: calc(100vh - 52px - 28px);
+  }
+
+  /* ============ LEFT SIDEBAR ============ */
+  .sidebar-left {
+    border-right: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sb-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sb-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .search {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px 6px 28px;
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--font);
+    position: relative;
+  }
+  .search-wrap { position: relative; }
+  .search-wrap::before {
+    content: '⌕';
+    position: absolute;
+    left: 9px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .schema-filter {
+    margin-top: 8px;
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .chip {
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .chip.active { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
+
+  .table-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 6px;
+  }
+  .table-list-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .table-list-item:hover { background: var(--bg-card); }
+  .table-list-item.selected { background: var(--bg-card); }
+  .tli-icon {
+    width: 14px; height: 14px;
+    display: grid; place-items: center;
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+  .tli-name { flex: 1; font-family: var(--font-mono); font-size: 11.5px; }
+  .tli-count { color: var(--text-dim); font-size: 10.5px; }
+  .tli-badge {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 9px;
+    font-weight: 600;
+  }
+  .tli-badge.warn { background: var(--amber-dim); color: var(--amber); }
+  .tli-badge.crit { background: var(--red-dim); color: var(--red); }
+
+  /* ============ CANVAS ============ */
+  .canvas-wrap {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle, #1f1f25 1px, transparent 1px),
+      var(--bg);
+    background-size: 24px 24px;
+    background-position: 0 0;
+  }
+  .canvas-toolbar {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex; gap: 4px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px;
+    z-index: 10;
+  }
+  .canvas-toolbar button {
+    width: 28px; height: 28px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .canvas-toolbar button:hover { background: var(--bg-card); color: var(--text); }
+  .canvas-toolbar button.active { background: var(--bg-card); color: var(--accent); }
+  .canvas-toolbar .divider {
+    width: 1px; background: var(--border);
+    margin: 4px 2px;
+  }
+
+  .legend {
+    position: absolute;
+    bottom: 16px; left: 16px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    z-index: 10;
+    font-size: 11px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .legend-row { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 2px; border-radius: 2px; }
+
+  .minimap {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    width: 160px; height: 100px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    z-index: 10;
+    overflow: hidden;
+  }
+  .minimap-inner {
+    position: relative;
+    width: 100%; height: 100%;
+    background:
+      radial-gradient(circle, #1a1a20 1px, transparent 1px),
+      var(--bg);
+    background-size: 8px 8px;
+  }
+  .minimap-box {
+    position: absolute;
+    border: 1px solid var(--accent);
+    background: var(--accent-dim);
+    border-radius: 2px;
+  }
+  .minimap-tbl {
+    position: absolute;
+    background: var(--text-dim);
+    border-radius: 1px;
+  }
+
+  /* tables */
+  .schema-canvas {
+    position: relative;
+    width: 100%; height: 100%;
+    overflow: auto;
+  }
+  .schema-canvas-inner {
+    position: relative;
+    width: 1500px;
+    height: 900px;
+  }
+
+  .table-node {
+    position: absolute;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-width: 220px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition: border-color .15s ease, transform .15s ease;
+    z-index: 2;
+  }
+  .table-node:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+    z-index: 5;
+  }
+  .table-node.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 16px rgba(62,207,142,0.2);
+  }
+  .table-node.has-issues { border-color: var(--amber); }
+  .table-node.has-issues:hover { border-color: var(--amber); }
+  .table-node.orphan { border-color: var(--red); border-style: dashed; }
+
+  .tn-header {
+    padding: 8px 12px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tn-icon { color: var(--accent); font-size: 11px; }
+  .tn-name { flex: 1; }
+  .tn-badge {
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    font-weight: 600;
+    font-family: var(--font);
+    letter-spacing: 0.02em;
+  }
+  .tn-badge.warn { background: var(--amber-dim); color: var(--amber); }
+  .tn-badge.crit { background: var(--red-dim); color: var(--red); }
+
+  .tn-cols {
+    padding: 4px 0;
+  }
+  .tn-col {
+    padding: 4px 12px;
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .tn-col + .tn-col { border-top: 1px solid var(--border); }
+  .tn-col-icon {
+    width: 12px; display: grid; place-items: center;
+    color: var(--text-dim); font-size: 10px;
+  }
+  .tn-col.pk .tn-col-icon { color: var(--amber); }
+  .tn-col.fk .tn-col-icon { color: var(--indigo); }
+  .tn-col.flag {
+    background: var(--amber-dim);
+    border-left: 2px solid var(--amber);
+  }
+  .tn-col.flag .tn-col-name { color: var(--amber); }
+  .tn-col-name { flex: 1; }
+  .tn-col-type { color: var(--text-dim); font-size: 10.5px; }
+  .tn-col.flag .tn-col-type { color: var(--amber); opacity: 0.7; }
+
+  .tn-footer {
+    padding: 6px 12px;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-dim);
+  }
+
+  /* SVG edges */
+  .edges-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1500px; height: 900px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .edge-path {
+    fill: none;
+    stroke: var(--indigo);
+    stroke-width: 1.5;
+    opacity: 0.7;
+  }
+  .edge-path.flagged {
+    stroke: var(--amber);
+    stroke-dasharray: 4 3;
+  }
+
+  /* ============ RIGHT SIDEBAR ============ */
+  .sidebar-right {
+    border-left: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .sb-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 6px;
+  }
+  .sb-tab {
+    padding: 12px 10px 11px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .sb-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .sb-tab-count {
+    display: inline-block;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    margin-left: 4px;
+  }
+  .sb-tab.active .sb-tab-count {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .ai-header {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--indigo-dim) 0%, transparent 100%);
+  }
+  .ai-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .ai-badge {
+    background: linear-gradient(135deg, var(--indigo), var(--accent));
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .ai-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .recs {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .rec {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    transition: border-color .15s;
+  }
+  .rec:hover { border-color: var(--border-strong); }
+  .rec-head {
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .rec-sev {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+  .rec-sev.crit { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .rec-sev.warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .rec-sev.info { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+  .rec-title {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .rec-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+  .rec-label.crit { background: var(--red-dim); color: var(--red); }
+  .rec-label.warn { background: var(--amber-dim); color: var(--amber); }
+  .rec-label.info { background: var(--blue-dim); color: var(--blue); }
+  .rec-body {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .rec-body code {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    background: var(--bg);
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: var(--text);
+  }
+  .rec-actions {
+    display: flex; gap: 6px;
+  }
+  .btn {
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .btn:hover { background: var(--bg-card-hover); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #08110c;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: #4dd99b; }
+
+  /* ============ STATUS BAR ============ */
+  .statusbar {
+    height: 28px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-elevated);
+    display: flex; align-items: center;
+    padding: 0 14px;
+    font-size: 11px;
+    color: var(--text-muted);
+    gap: 14px;
+  }
+  .sb-item { display: flex; align-items: center; gap: 5px; }
+  .sb-item strong { color: var(--text); font-weight: 500; }
+  .sb-item.warn strong { color: var(--amber); }
+  .sb-item.crit strong { color: var(--red); }
+  .sb-spacer { flex: 1; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">◫</div>
+    <span>Schema Studio</span>
+  </div>
+
+  <div class="project-pill">
+    <span>●</span>
+    <span>ecommerce_prod</span>
+    <span class="chev">▾</span>
+  </div>
+
+  <nav class="tabs">
+    <div class="tab active">Canvas</div>
+    <div class="tab">Recommendations <span style="color:var(--amber);font-weight:600;margin-left:3px;">8</span></div>
+    <div class="tab">Migrations</div>
+    <div class="tab">History</div>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="conn-status">
+      <div class="conn-dot"></div>
+      <span>Connected · PostgreSQL 16</span>
+    </div>
+    <button class="icon-btn" title="Re-sync schema">↻</button>
+    <button class="icon-btn" title="Settings">⚙</button>
+  </div>
+</header>
+
+<!-- ============ LAYOUT ============ -->
+<div class="layout">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar-left">
+    <div class="sb-header">
+      <div class="sb-title">Tables · 8</div>
+      <div class="search-wrap">
+        <input class="search" placeholder="Search tables, columns…" />
+      </div>
+      <div class="schema-filter">
+        <div class="chip active">public</div>
+        <div class="chip">auth</div>
+        <div class="chip">analytics</div>
+      </div>
+    </div>
+    <div class="table-list">
+      <div class="table-list-item selected">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">orders</div>
+        <div class="tli-badge crit">!</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">order_items</div>
+        <div class="tli-badge warn">!</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">users</div>
+        <div class="tli-count">8 cols</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">products</div>
+        <div class="tli-count">7 cols</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">categories</div>
+        <div class="tli-count">4 cols</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">addresses</div>
+        <div class="tli-count">7 cols</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">payments</div>
+        <div class="tli-badge warn">!</div>
+      </div>
+      <div class="table-list-item">
+        <div class="tli-icon">▦</div>
+        <div class="tli-name">audit_log</div>
+        <div class="tli-badge crit">!</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CANVAS -->
+  <main class="canvas-wrap">
+    <div class="canvas-toolbar">
+      <button title="Select">↖</button>
+      <button title="Pan" class="active">✋</button>
+      <div class="divider"></div>
+      <button title="Zoom out">−</button>
+      <button title="Fit view">⤢</button>
+      <button title="Zoom in">+</button>
+      <div class="divider"></div>
+      <button title="Auto-layout">⚙</button>
+      <button title="Group">⊞</button>
+    </div>
+
+    <div class="schema-canvas">
+      <div class="schema-canvas-inner">
+
+        <!-- SVG EDGES -->
+        <svg class="edges-svg">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <polygon points="0 0, 6 4, 0 8" fill="#818cf8" opacity="0.8" />
+            </marker>
+            <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <polygon points="0 0, 6 4, 0 8" fill="#f5a524" opacity="0.9" />
+            </marker>
+          </defs>
+
+          <!-- users -> orders (orders.user_id) -->
+          <path class="edge-path" d="M 280 130 C 380 130, 380 300, 460 300" marker-end="url(#arrow)" />
+          <!-- users -> addresses -->
+          <path class="edge-path" d="M 180 220 C 180 320, 180 320, 180 400" marker-end="url(#arrow)" />
+          <!-- orders -> order_items -->
+          <path class="edge-path" d="M 680 300 C 730 300, 730 320, 780 320" marker-end="url(#arrow)" />
+          <!-- products -> order_items -->
+          <path class="edge-path" d="M 900 470 C 900 420, 900 420, 900 380" marker-end="url(#arrow)" />
+          <!-- categories -> products (self-ref via parent_id too) -->
+          <path class="edge-path" d="M 1180 540 C 1080 540, 1080 540, 1010 540" marker-end="url(#arrow)" />
+          <path class="edge-path" d="M 1230 540 C 1300 540, 1300 460, 1240 460" marker-end="url(#arrow)" />
+          <!-- orders -> payments -->
+          <path class="edge-path" d="M 540 410 C 540 480, 540 480, 540 540" marker-end="url(#arrow)" />
+
+          <!-- FLAGGED edges (denormalization links inferred from data) -->
+          <path class="edge-path flagged" d="M 560 230 C 360 230, 360 120, 280 120" marker-end="url(#arrow-amber)" />
+          <path class="edge-path flagged" d="M 940 350 C 1000 350, 1000 480, 940 480" marker-end="url(#arrow-amber)" />
+        </svg>
+
+        <!-- TABLE: users -->
+        <div class="table-node" style="left: 60px; top: 70px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">users</span>
+            <span class="tn-badge" style="background:var(--bg);color:var(--text-dim);font-family:var(--font-mono);">public</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">email</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">phone</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">password_hash</div><div class="tn-col-type">text</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">created_at</div><div class="tn-col-type">timestamptz</div></div>
+          </div>
+          <div class="tn-footer"><span>6 columns</span><span>~12,400 rows</span></div>
+        </div>
+
+        <!-- TABLE: orders (FLAGGED — 3NF violation) -->
+        <div class="table-node selected has-issues" style="left: 460px; top: 180px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">orders</span>
+            <span class="tn-badge crit">3NF</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">user_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">status</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">total</div><div class="tn-col-type">numeric</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">customer_email</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">customer_name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">customer_phone</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">customer_address</div><div class="tn-col-type">text</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">created_at</div><div class="tn-col-type">timestamptz</div></div>
+          </div>
+          <div class="tn-footer"><span>9 columns · 4 flagged</span><span>~84,200 rows</span></div>
+        </div>
+
+        <!-- TABLE: order_items -->
+        <div class="table-node has-issues" style="left: 800px; top: 220px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">order_items</span>
+            <span class="tn-badge warn">redundant</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">bigint</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">order_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">product_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">quantity</div><div class="tn-col-type">int</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">unit_price</div><div class="tn-col-type">numeric</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">product_name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">product_sku</div><div class="tn-col-type">varchar</div></div>
+          </div>
+          <div class="tn-footer"><span>7 columns · 2 flagged</span><span>~248,000 rows</span></div>
+        </div>
+
+        <!-- TABLE: products -->
+        <div class="table-node" style="left: 800px; top: 500px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">products</span>
+            <span class="tn-badge" style="background:var(--bg);color:var(--text-dim);font-family:var(--font-mono);">public</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">sku</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">price</div><div class="tn-col-type">numeric</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">category_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">description</div><div class="tn-col-type">text</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">stock</div><div class="tn-col-type">int</div></div>
+          </div>
+          <div class="tn-footer"><span>7 columns</span><span>~3,200 rows</span></div>
+        </div>
+
+        <!-- TABLE: categories -->
+        <div class="table-node" style="left: 1180px; top: 470px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">categories</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">parent_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">description</div><div class="tn-col-type">text</div></div>
+          </div>
+          <div class="tn-footer"><span>4 columns</span><span>~48 rows</span></div>
+        </div>
+
+        <!-- TABLE: addresses -->
+        <div class="table-node" style="left: 60px; top: 390px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">addresses</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">user_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">street</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">city</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">state</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">zip</div><div class="tn-col-type">varchar</div></div>
+          </div>
+          <div class="tn-footer"><span>6 columns</span><span>~14,800 rows</span></div>
+        </div>
+
+        <!-- TABLE: payments -->
+        <div class="table-node has-issues" style="left: 440px; top: 540px;">
+          <div class="tn-header">
+            <span class="tn-icon">▦</span>
+            <span class="tn-name">payments</span>
+            <span class="tn-badge warn">derivable</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col fk"><div class="tn-col-icon">🔗</div><div class="tn-col-name">order_id</div><div class="tn-col-type">uuid</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">amount</div><div class="tn-col-type">numeric</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">status</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col flag"><div class="tn-col-icon">⚠</div><div class="tn-col-name">customer_email</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">processed_at</div><div class="tn-col-type">timestamptz</div></div>
+          </div>
+          <div class="tn-footer"><span>6 columns · 1 flagged</span><span>~79,400 rows</span></div>
+        </div>
+
+        <!-- TABLE: audit_log (ORPHAN) -->
+        <div class="table-node orphan" style="left: 1180px; top: 100px;">
+          <div class="tn-header">
+            <span class="tn-icon" style="color:var(--red);">▦</span>
+            <span class="tn-name">audit_log</span>
+            <span class="tn-badge crit">orphan</span>
+          </div>
+          <div class="tn-cols">
+            <div class="tn-col pk"><div class="tn-col-icon">🔑</div><div class="tn-col-name">id</div><div class="tn-col-type">bigint</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">action</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">table_name</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">record_id</div><div class="tn-col-type">varchar</div></div>
+            <div class="tn-col"><div class="tn-col-icon"></div><div class="tn-col-name">timestamp</div><div class="tn-col-type">timestamptz</div></div>
+          </div>
+          <div class="tn-footer"><span>5 columns · 0 FKs</span><span>~1.2M rows</span></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- LEGEND -->
+    <div class="legend">
+      <div class="legend-row"><div class="legend-dot" style="background:var(--indigo);"></div>Foreign key (declared)</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--amber);"></div>Inferred relationship</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--amber);border-radius:2px;height:6px;width:6px;"></div>Has normalization issues</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--red);height:6px;width:6px;border-radius:2px;"></div>Orphan table</div>
+    </div>
+
+    <!-- MINIMAP -->
+    <div class="minimap">
+      <div class="minimap-inner">
+        <!-- mini tables -->
+        <div class="minimap-tbl" style="left:8%; top:12%; width:14%; height:14%;"></div>
+        <div class="minimap-tbl" style="left:32%; top:24%; width:16%; height:18%;"></div>
+        <div class="minimap-tbl" style="left:56%; top:28%; width:14%; height:16%;"></div>
+        <div class="minimap-tbl" style="left:56%; top:56%; width:14%; height:14%;"></div>
+        <div class="minimap-tbl" style="left:80%; top:54%; width:12%; height:10%;"></div>
+        <div class="minimap-tbl" style="left:8%; top:44%; width:14%; height:14%;"></div>
+        <div class="minimap-tbl" style="left:30%; top:60%; width:12%; height:14%;"></div>
+        <div class="minimap-tbl" style="left:80%; top:12%; width:14%; height:14%; background:var(--red); opacity:0.5;"></div>
+        <!-- viewport -->
+        <div class="minimap-box" style="left:24%; top:20%; width:48%; height:48%;"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT SIDEBAR (INTELLIGENCE) -->
+  <aside class="sidebar-right">
+    <div class="sb-tabs">
+      <div class="sb-tab active">Recommendations <span class="sb-tab-count">8</span></div>
+      <div class="sb-tab">Inspector</div>
+      <div class="sb-tab">SQL</div>
+    </div>
+
+    <div class="ai-header">
+      <div class="ai-title">
+        <span class="ai-badge">AI</span>
+        Schema Intelligence
+      </div>
+      <div class="ai-sub">Analyzed 8 tables · 4 normalization issues, 2 redundancies, 2 missing indexes</div>
+    </div>
+
+    <div class="recs">
+
+      <!-- REC 1 — CRITICAL -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev crit"></div>
+          <div class="rec-title">Extract customer data from <code>orders</code> to satisfy 3NF</div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label crit" style="margin-right:6px;">3NF</span>
+          Columns <code>customer_email</code>, <code>customer_name</code>, <code>customer_phone</code>, <code>customer_address</code> in <code>orders</code> functionally depend on <code>user_id</code>, not the order's primary key. Detected duplicates across <strong>84,200 rows</strong>.
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Preview migration</button>
+          <button class="btn">Explain</button>
+          <button class="btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- REC 2 — WARN -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev warn"></div>
+          <div class="rec-title">Redundant product fields in <code>order_items</code></div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label warn" style="margin-right:6px;">Redundancy</span>
+          <code>product_name</code> and <code>product_sku</code> can be joined from <code>products</code>. Consider keeping only if you need historical snapshots — current data shows <strong>99.2% match</strong> with live products.
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Preview migration</button>
+          <button class="btn">Keep as snapshot</button>
+          <button class="btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- REC 3 — CRIT -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev crit"></div>
+          <div class="rec-title"><code>audit_log</code> is an orphan table</div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label crit" style="margin-right:6px;">Orphan</span>
+          No foreign keys in or out. <code>table_name</code> + <code>record_id</code> implies a polymorphic relationship — consider per-table audit tables or a structured event schema for referential integrity.
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Show options</button>
+          <button class="btn">Mark as intentional</button>
+        </div>
+      </div>
+
+      <!-- REC 4 — WARN -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev warn"></div>
+          <div class="rec-title">Derivable column in <code>payments</code></div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label warn" style="margin-right:6px;">Derivable</span>
+          <code>payments.customer_email</code> can be derived via <code>payments.order_id → orders.user_id → users.email</code>. Drop or convert to a generated column.
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Preview migration</button>
+          <button class="btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- REC 5 — INFO -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev info"></div>
+          <div class="rec-title">Missing index on <code>orders.user_id</code></div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label info" style="margin-right:6px;">Index</span>
+          FK column <code>user_id</code> has no index — joins from <code>users</code> scan ~84k rows. Add <code>CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders(user_id);</code>
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Apply</button>
+          <button class="btn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- REC 6 — INFO -->
+      <div class="rec">
+        <div class="rec-head">
+          <div class="rec-sev info"></div>
+          <div class="rec-title">Missing index on <code>order_items.product_id</code></div>
+        </div>
+        <div class="rec-body">
+          <span class="rec-label info" style="margin-right:6px;">Index</span>
+          FK column has no index. With ~248k rows, queries from <code>products</code> are slow.
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary">Apply</button>
+          <button class="btn">Dismiss</button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+</div>
+
+<!-- ============ STATUS BAR ============ -->
+<footer class="statusbar">
+  <div class="sb-item">▦ <strong>8</strong> tables</div>
+  <div class="sb-item">▤ <strong>52</strong> columns</div>
+  <div class="sb-item">🔗 <strong>7</strong> foreign keys</div>
+  <div class="sb-item warn">⚠ <strong>6</strong> warnings</div>
+  <div class="sb-item crit">● <strong>2</strong> critical</div>
+  <div class="sb-spacer"></div>
+  <div class="sb-item">Last analyzed: 2 min ago</div>
+  <div class="sb-item">Schema hash: <strong style="font-family:var(--font-mono);">a3f9c2…</strong></div>
+</footer>
+
+<script>
+  // Minimal interactivity for the mockup
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+  document.querySelectorAll('.sb-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.sb-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+    });
+  });
+  document.querySelectorAll('.table-list-item').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.table-list-item').forEach(x => x.classList.remove('selected'));
+      t.classList.add('selected');
+    });
+  });
+</script>
+</body>
+</html>
